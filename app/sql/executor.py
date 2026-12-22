@@ -23,7 +23,7 @@ def get_privileged_engine(settings: Settings | None = None) -> Engine:
     global PRIVILEGED_ENGINE
     settings = settings or get_settings()
     if PRIVILEGED_ENGINE is None:
-        PRIVILEGED_ENGINE = _engine(settings.database_url)
+        PRIVILEGED_ENGINE = _engine(settings.privileged_database_url)
     return PRIVILEGED_ENGINE
 
 
@@ -65,6 +65,14 @@ def apply_rls_session(connection, user: CurrentUser) -> None:
 def current_db_user(connection) -> str:
     """Return the database role for the open connection."""
     return str(connection.execute(text("SELECT current_user")).scalar_one())
+
+
+def prepare_reader_session(session, user: CurrentUser) -> None:
+    """Bind RLS session variables on a SQLAlchemy reader session."""
+    bind = session.get_bind()
+    if bind is None or bind.dialect.name != "postgresql":
+        return
+    apply_rls_session(session, user)
 
 
 def execute_sql(

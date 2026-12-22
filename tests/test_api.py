@@ -40,9 +40,9 @@ def test_admin_audit_requires_admin_role(auth_client: TestClient) -> None:
 
 
 def test_admin_audit_returns_logged_rows(auth_client: TestClient) -> None:
-    from app.sql.deps import get_db
+    from app.sql.deps import get_audit_db
 
-    override = app.dependency_overrides[get_db]
+    override = app.dependency_overrides[get_audit_db]
     session = next(override())
     try:
         session.add(

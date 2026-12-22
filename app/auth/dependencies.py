@@ -6,14 +6,14 @@ from sqlalchemy.orm import Session
 
 from app.auth.identity import CurrentUser, resolve_current_user
 from app.auth.tokens import TokenError
-from app.sql.deps import get_db
+from app.sql.deps import get_auth_db
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-    session: Session = Depends(get_db),
+    session: Session = Depends(get_auth_db),
 ) -> CurrentUser:
     """Resolve the caller from the Authorization bearer token only."""
     if credentials is None or credentials.scheme.lower() != "bearer":

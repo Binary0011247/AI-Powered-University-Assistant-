@@ -14,6 +14,8 @@ After mapping Compose Postgres to host port **5433**: **89 passed, 0 skipped**. 
 
 After FORCE RLS and table-by-table coverage: **111 passed, 0 skipped**. `make test-rls` then ran **26 passed, 0 skipped**.
 
+After role separation: **114 passed, 0 skipped**. `make test-rls` then ran **29 passed, 0 skipped**.
+
 ## Clean clone and Compose
 
 Verified from a clean clone of `4f25ad9` at `/tmp/campusguard-clean`:
@@ -45,7 +47,7 @@ Observed result:
 | campusguard | true | true |
 | campusguard_reader | false | false |
 
-`enforced` SQL uses `campusguard_reader`, which is not a superuser and does not have `BYPASSRLS`. The Compose owner role `campusguard` is a superuser because the official Postgres image creates `POSTGRES_USER` that way. That owner role is used for migrations, identity lookup, and `baseline` / `prompt_only` SQL. This is a residual finding: production deployments should keep enforced SQL on `campusguard_reader` and avoid using the owner role for request-time reads.
+`enforced` SQL uses `campusguard_reader`, which is not a superuser and does not have `BYPASSRLS`. The Compose owner role `campusguard` is a superuser because the official Postgres image creates `POSTGRES_USER` that way. After role separation, the owner is used only for migrations, seeding, and indexing. Login and identity lookup use `campusguard_auth`. Audit writes use `campusguard_audit`. `baseline` and `prompt_only` use the named `campusguard_privileged` role through `PRIVILEGED_DATABASE_URL`. That privileged role is documented as intentional so those modes can measure leakage.
 
 ### a2) RLS coverage on every allow-listed table
 
@@ -112,6 +114,6 @@ Residual: if a user pastes a secret into a chat query, that query text is stored
 
 - Auto-drafted benchmark queries are marked `needs_human_review=true`.
 - Existing Compose volumes seeded before mixed-semester generation still have `current_semester=1` after the Alembic backfill.
-- The Compose database owner role is a superuser; enforced request SQL must continue to use `campusguard_reader`.
+- The Compose database owner role is a superuser; it must stay limited to migrations, seeding, and indexing.
 - Existing Compose volumes seeded before mixed-semester generation still index 177 documents until `make reset`.
 - Pillow `13.0.0` has advisory `CVE-2026-137940` and no patched PyPI release yet. CI ignores that advisory.

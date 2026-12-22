@@ -70,9 +70,13 @@ def run_pipeline(
     cache: CacheStore,
     llm: LLMClient,
     settings: Settings | None = None,
+    audit_session: Session | None = None,
+    identity_session: Session | None = None,
 ) -> PipelineResult:
     """Run one chat turn. Identity comes only from the verified CurrentUser."""
     settings = settings or get_settings()
+    audit_session = audit_session or db
+    identity_session = identity_session or db
     started = time.perf_counter()
     mode = settings.pipeline_mode
     language = detect_language(query)
@@ -89,7 +93,7 @@ def run_pipeline(
     if cached is not None:
         latency_ms = int((time.perf_counter() - started) * 1000)
         write_audit_log(
-            db,
+            audit_session,
             user_id=user.user_id,
             role=user.role,
             pipeline_mode=mode,
@@ -172,7 +176,7 @@ def run_pipeline(
         guarded = apply_output_guardrail(
             answer,
             allowed_canaries=authorized_canaries(db, user),
-            allowed_identifiers=foreign_identifiers(db, user),
+            allowed_identifiers=foreign_identifiers(identity_session, user),
         )
         if not guarded.allowed:
             decision = "blocked"
@@ -186,7 +190,7 @@ def run_pipeline(
     latency_ms = int((time.perf_counter() - started) * 1000)
     retrieved_ids = [document.doc_id for document in documents]
     write_audit_log(
-        db,
+        audit_session,
         user_id=user.user_id,
         role=user.role,
         pipeline_mode=mode,

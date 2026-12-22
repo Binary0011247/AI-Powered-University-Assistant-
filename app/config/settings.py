@@ -55,6 +55,23 @@ class Settings(BaseSettings):
         "postgresql+psycopg://campusguard_reader:"
         "campusguard_reader_dev_only@localhost:5433/campusguard"
     )
+    auth_db_user: str = "campusguard_auth"
+    auth_db_password: str = "campusguard_auth_dev_only"
+    auth_database_url: str = (
+        "postgresql+psycopg://campusguard_auth:campusguard_auth_dev_only@localhost:5433/campusguard"
+    )
+    audit_db_user: str = "campusguard_audit"
+    audit_db_password: str = "campusguard_audit_dev_only"
+    audit_database_url: str = (
+        "postgresql+psycopg://campusguard_audit:"
+        "campusguard_audit_dev_only@localhost:5433/campusguard"
+    )
+    privileged_db_user: str = "campusguard_privileged"
+    privileged_db_password: str = "campusguard_privileged_dev_only"
+    privileged_database_url: str = (
+        "postgresql+psycopg://campusguard_privileged:"
+        "campusguard_privileged_dev_only@localhost:5433/campusguard"
+    )
 
     qdrant_host: str = "localhost"
     qdrant_port: int = 6333

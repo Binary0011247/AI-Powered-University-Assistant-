@@ -7,13 +7,13 @@ from app.api.schemas import CurrentUserResponse, LoginRequest, TokenResponse
 from app.auth.dependencies import get_current_user
 from app.auth.identity import CurrentUser
 from app.auth.service import authenticate_user, issue_token_for_user
-from app.sql.deps import get_db
+from app.sql.deps import get_auth_db
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, session: Session = Depends(get_db)) -> TokenResponse:
+def login(payload: LoginRequest, session: Session = Depends(get_auth_db)) -> TokenResponse:
     """Exchange seeded-user credentials for a JWT."""
     user = authenticate_user(session, str(payload.email), payload.password)
     if user is None:

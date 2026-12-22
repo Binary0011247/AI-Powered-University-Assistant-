@@ -29,9 +29,9 @@ def test_login_secrets_are_not_written_to_logs(auth_client: TestClient, capsys) 
 def test_audit_log_does_not_store_passwords_or_tokens(auth_client: TestClient) -> None:
     token = _login(auth_client, "admin@campusguard.example")
     from app.main import app
-    from app.sql.deps import get_db
+    from app.sql.deps import get_audit_db
 
-    override = app.dependency_overrides[get_db]
+    override = app.dependency_overrides[get_audit_db]
     session = next(override())
     try:
         session.add(

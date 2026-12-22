@@ -83,7 +83,7 @@ Docker Compose runs Qdrant `v1.12.5`. The Python client is pinned to `qdrant-cli
 
 ## Pipeline modes
 
-`baseline` and `prompt_only` retrieve without metadata filters and run SQL as the privileged database owner. `enforced` applies Qdrant filters, sqlglot validation, the `campusguard_reader` role, RLS session variables, scoped Redis keys, and the output guardrail. Ablation flags apply to enforced mode.
+`baseline` and `prompt_only` retrieve without metadata filters and run SQL as the named `campusguard_privileged` role. That role is configured explicitly with `PRIVILEGED_DATABASE_URL` and is allowed to bypass RLS so those modes can measure leakage. `enforced` applies Qdrant filters, sqlglot validation, the `campusguard_reader` role, RLS session variables, scoped Redis keys, and the output guardrail. Ablation flags apply to enforced mode. The owner role `campusguard` is used only for migrations, seeding, and indexing. Login and identity lookup use `campusguard_auth`. Audit inserts use `campusguard_audit`.
 
 ## Courses table
 

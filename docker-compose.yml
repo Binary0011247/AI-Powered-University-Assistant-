@@ -61,6 +61,9 @@ services:
       REDIS_URL: redis://redis:6379/0
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-campusguard}:${POSTGRES_PASSWORD:-campusguard_dev_only}@postgres:5432/${POSTGRES_DB:-campusguard}
       READER_DATABASE_URL: postgresql+psycopg://campusguard_reader:campusguard_reader_dev_only@postgres:5432/${POSTGRES_DB:-campusguard}
+      AUTH_DATABASE_URL: postgresql+psycopg://campusguard_auth:campusguard_auth_dev_only@postgres:5432/${POSTGRES_DB:-campusguard}
+      AUDIT_DATABASE_URL: postgresql+psycopg://campusguard_audit:campusguard_audit_dev_only@postgres:5432/${POSTGRES_DB:-campusguard}
+      PRIVILEGED_DATABASE_URL: postgresql+psycopg://campusguard_privileged:campusguard_privileged_dev_only@postgres:5432/${POSTGRES_DB:-campusguard}
       SEED_ON_START: "true"
       PIPELINE_MODE: enforced
       LLM_PROVIDER: mock

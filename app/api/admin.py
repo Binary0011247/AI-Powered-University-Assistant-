@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.api.schemas import AuditLogEntry, AuditLogResponse
 from app.auth.admin import require_admin
 from app.auth.identity import CurrentUser
-from app.sql.deps import get_db
+from app.sql.deps import get_audit_db
 from app.sql.models import AuditLog
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -18,7 +18,7 @@ def list_audit_logs(
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     _admin: CurrentUser = Depends(require_admin),
-    session: Session = Depends(get_db),
+    session: Session = Depends(get_audit_db),
 ) -> AuditLogResponse:
     """Return recent audit records. Admin identity comes from the verified token."""
     rows = session.scalars(

@@ -10,7 +10,7 @@ from app.api.rate_limit import configure_rate_limiter
 from app.auth.passwords import hash_password
 from app.config import get_settings
 from app.main import app
-from app.sql.deps import get_db
+from app.sql.deps import get_audit_db, get_auth_db, get_db, get_privileged_db, get_reader_db
 from app.sql.models import Department, User
 from app.sql.session import make_engine, make_session_factory, session_scope
 from data.generator.load import create_schema
@@ -97,6 +97,10 @@ def auth_client(tmp_path) -> Iterator[TestClient]:
             session.close()
 
     app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_auth_db] = override_db
+    app.dependency_overrides[get_audit_db] = override_db
+    app.dependency_overrides[get_reader_db] = override_db
+    app.dependency_overrides[get_privileged_db] = override_db
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
