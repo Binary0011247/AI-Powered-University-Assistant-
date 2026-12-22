@@ -13,7 +13,7 @@ This repository is being built in phases. Phase 1 added scaffolding; Phase 2 add
 - [x] Phase 5: API
 - [x] Phase 6: benchmark query set
 - [x] Phase 7: evaluation harness
-- [ ] Phase 8: tests
+- [x] Phase 8: tests
 - [ ] Phase 9: CI/CD
 - [ ] Phase 10: docs and release
 
