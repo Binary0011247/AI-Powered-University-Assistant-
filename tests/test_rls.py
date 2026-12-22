@@ -9,11 +9,11 @@ import pytest
 
 PRIVILEGED_DSN = os.environ.get(
     "TEST_PRIVILEGED_DSN",
-    "postgresql://campusguard:campusguard_dev_only@localhost:5432/campusguard",
+    "postgresql://campusguard:campusguard_dev_only@localhost:5433/campusguard",
 )
 READER_DSN = os.environ.get(
     "TEST_READER_DSN",
-    "postgresql://campusguard_reader:campusguard_reader_dev_only@localhost:5432/campusguard",
+    "postgresql://campusguard_reader:campusguard_reader_dev_only@localhost:5433/campusguard",
 )
 
 

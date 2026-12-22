@@ -28,6 +28,25 @@ jobs:
 
   pytest:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: campusguard
+          POSTGRES_USER: campusguard
+          POSTGRES_PASSWORD: campusguard_dev_only
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U campusguard -d campusguard"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://campusguard:campusguard_dev_only@localhost:5433/campusguard
+      READER_DATABASE_URL: postgresql+psycopg://campusguard_reader:campusguard_reader_dev_only@localhost:5433/campusguard
+      TEST_PRIVILEGED_DSN: postgresql://campusguard:campusguard_dev_only@localhost:5433/campusguard
+      TEST_READER_DSN: postgresql://campusguard_reader:campusguard_reader_dev_only@localhost:5433/campusguard
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,6 +56,19 @@ jobs:
         run: |
           python -m pip install --upgrade pip setuptools
           pip install -e ".[dev]"
+      - name: Prepare Compose-equivalent database
+        run: |
+          python - <<'PY'
+          import psycopg
+          with psycopg.connect(
+              "postgresql://campusguard:campusguard_dev_only@localhost:5433/campusguard"
+          ) as connection:
+              connection.execute('CREATE EXTENSION IF NOT EXISTS "pgcrypto"')
+              connection.execute('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"')
+              connection.commit()
+          PY
+          alembic upgrade head
+          python -m data.generator.cli --seed 42 --students 500 --load
       - name: Pytest
         run: pytest
 

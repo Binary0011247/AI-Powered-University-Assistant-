@@ -111,7 +111,7 @@ The GitHub Actions mini benchmark uses a 30-query subset and `LLM=mock`. The bui
 
 ## Compose migrate and seed
 
-`make migrate` and `make seed` run inside the API container. Host port 5432 may belong to a different local Postgres, so host-side Alembic commands are not the documented path.
+`make migrate` and `make seed` run inside the API container. Compose publishes Postgres on host port **5433** so it does not collide with a local Postgres on 5432. Inside the Compose network the database remains `postgres:5432`. Host-side Alembic commands are not the documented path.
 
 ## pip-audit and Pillow
 

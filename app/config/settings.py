@@ -42,18 +42,18 @@ class Settings(BaseSettings):
     retrieval_k: int = 5
 
     postgres_host: str = "localhost"
-    postgres_port: int = 5432
+    postgres_port: int = 5433
     postgres_db: str = "campusguard"
     postgres_user: str = "campusguard"
     postgres_password: str = "campusguard_dev_only"
     database_url: str = (
-        "postgresql+psycopg://campusguard:campusguard_dev_only@localhost:5432/campusguard"
+        "postgresql+psycopg://campusguard:campusguard_dev_only@localhost:5433/campusguard"
     )
     reader_db_user: str = "campusguard_reader"
     reader_db_password: str = "campusguard_reader_dev_only"
     reader_database_url: str = (
         "postgresql+psycopg://campusguard_reader:"
-        "campusguard_reader_dev_only@localhost:5432/campusguard"
+        "campusguard_reader_dev_only@localhost:5433/campusguard"
     )
 
     qdrant_host: str = "localhost"

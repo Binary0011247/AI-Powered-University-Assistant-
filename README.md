@@ -55,7 +55,7 @@ make seed
 curl -fsS http://localhost:8000/health
 ```
 
-The API listens on [http://localhost:8000/health](http://localhost:8000/health). `make migrate` and `make seed` run inside the API container so they use the Compose database.
+The API listens on [http://localhost:8000/health](http://localhost:8000/health). Compose publishes Postgres on host port **5433**. `make migrate` and `make seed` run inside the API container so they use the Compose database. `make test-rls` runs the RLS tests inside that container.
 
 Local development without Docker:
 

@@ -17,10 +17,11 @@ COPY data ./data
 COPY benchmark ./benchmark
 COPY migrations ./migrations
 COPY alembic.ini ./alembic.ini
+COPY tests ./tests
 COPY docker/entrypoint.sh /entrypoint.sh
 
 RUN pip install --upgrade pip \
-    && pip install . \
+    && pip install . pytest \
     && chmod +x /entrypoint.sh
 
 EXPOSE 8000

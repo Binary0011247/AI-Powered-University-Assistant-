@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-campusguard}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-campusguard_dev_only}
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -69,6 +69,8 @@ services:
       STUDENT_COUNT: "750"
     ports:
       - "8000:8000"
+    volumes:
+      - ./tests:/app/tests:ro
     depends_on:
       postgres:
         condition: service_healthy

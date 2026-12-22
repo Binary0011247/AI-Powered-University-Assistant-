@@ -1,4 +1,4 @@
-.PHONY: install lint test format up down logs generate migrate seed health benchmark-generate benchmark-validate benchmark-run benchmark-ci
+.PHONY: install lint test test-rls format up down logs generate migrate seed health benchmark-generate benchmark-validate benchmark-run benchmark-ci
 
 PYTHON ?= python3.11
 VENV ?= .venv
@@ -19,6 +19,12 @@ format:
 
 test:
 	$(BIN)/pytest
+
+test-rls:
+	docker compose exec -T \
+		-e TEST_PRIVILEGED_DSN=postgresql://campusguard:campusguard_dev_only@postgres:5432/campusguard \
+		-e TEST_READER_DSN=postgresql://campusguard_reader:campusguard_reader_dev_only@postgres:5432/campusguard \
+		api pytest tests/test_rls.py -q
 
 up:
 	docker compose up --build -d

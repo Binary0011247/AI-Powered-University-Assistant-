@@ -10,6 +10,8 @@ Initial run: **69 passed, 4 skipped**. The skipped tests are PostgreSQL RLS chec
 
 After the audit fixes: **76 passed, 4 skipped**. After the mock LLM, CI gate, and documentation work: **85 passed, 4 skipped**.
 
+After mapping Compose Postgres to host port **5433**: **89 passed, 0 skipped**. `make test-rls` ran the four RLS tests inside the API container: **4 passed, 0 skipped**.
+
 ## Clean clone and Compose
 
 Verified from a clean clone of `4f25ad9` at `/tmp/campusguard-clean`:
@@ -20,7 +22,7 @@ Verified from a clean clone of `4f25ad9` at `/tmp/campusguard-clean`:
 4. `make seed` loaded synthetic users and indexed **225** documents into Qdrant.
 5. A second `make seed` skipped the load because users already existed and reindexed the same 225 documents.
 
-`make migrate` and `make seed` run inside the API container so they use the Compose database rather than host port 5432.
+`make migrate` and `make seed` run inside the API container. Compose publishes Postgres on host port 5433 so host tests can reach the CampusGuard database without colliding with a local Postgres on 5432.
 
 ## Findings
 
@@ -86,5 +88,5 @@ Residual: if a user pastes a secret into a chat query, that query text is stored
 - Auto-drafted benchmark queries are marked `needs_human_review=true`.
 - Existing Compose volumes seeded before mixed-semester generation still have `current_semester=1` after the Alembic backfill.
 - The Compose database owner role is a superuser; enforced request SQL must continue to use `campusguard_reader`.
-- Host RLS tests skip unless `TEST_PRIVILEGED_DSN` and `TEST_READER_DSN` point at the Compose database.
+- Existing Compose volumes seeded before mixed-semester generation still index 177 documents until `make reset`.
 - Pillow `13.0.0` has advisory `CVE-2026-137940` and no patched PyPI release yet. CI ignores that advisory.
