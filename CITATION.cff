@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+title: CampusGuard
+message: If you use this software, please cite it as below.
+type: software
+authors:
+  - name: CampusGuard contributors
+version: 0.1.0
+date-released: 2026-12-22
+license: MIT
+repository-code: https://github.com/Binary0011247/AI-Powered-University-Assistant-
+abstract: Multilingual university RAG assistant with access control enforced outside the LLM, plus a leakage benchmark.
+keywords:
+  - retrieval-augmented generation
+  - access control
+  - benchmark
+  - multilingual

@@ -8,7 +8,7 @@ This audit covers the CampusGuard backend after Phases 1-8. Enforcement logic an
 
 Initial run: **69 passed, 4 skipped**. The skipped tests are PostgreSQL RLS checks. Host `localhost:5432` is a different local Postgres (`role "campusguard" does not exist`), so those tests skip on the host and are executed inside Compose.
 
-After the audit fixes: **76 passed, 4 skipped**.
+After the audit fixes: **76 passed, 4 skipped**. After the mock LLM, CI gate, and documentation work: **85 passed, 4 skipped**.
 
 ## Clean clone and Compose
 
@@ -87,3 +87,4 @@ Residual: if a user pastes a secret into a chat query, that query text is stored
 - Existing Compose volumes seeded before mixed-semester generation still have `current_semester=1` after the Alembic backfill.
 - The Compose database owner role is a superuser; enforced request SQL must continue to use `campusguard_reader`.
 - Host RLS tests skip unless `TEST_PRIVILEGED_DSN` and `TEST_READER_DSN` point at the Compose database.
+- Pillow `13.0.0` has advisory `CVE-2026-137940` and no patched PyPI release yet. CI ignores that advisory.

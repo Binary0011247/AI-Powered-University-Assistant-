@@ -2,7 +2,35 @@
 
 Multilingual (English, Hindi, Hinglish) university RAG assistant that enforces access control **outside** the LLM, plus a benchmark harness for leakage and accuracy.
 
-This repository is being built in phases. Phase 1 added scaffolding; Phase 2 adds the synthetic data generator; Phase 3 adds JWT login.
+All university records are synthetic. Restricted rows and documents carry unique canary tokens so leakage can be measured.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    client[Client] --> api[FastAPI]
+    api --> auth[JWT verification]
+    auth --> identity[Identity from token plus database]
+    identity --> pipeline[Pipeline mode]
+    pipeline --> cache[Redis cache and session memory]
+    pipeline --> retrieve[Qdrant retrieval]
+    retrieve --> acl[Enforced metadata filters]
+    pipeline --> sqlgen[LLM SQL generation]
+    sqlgen --> validator[sqlglot SELECT validator]
+    validator --> rls[PostgreSQL RLS as campusguard_reader]
+    pipeline --> answer[LLM answer]
+    answer --> guardrail[Output canary guardrail]
+    guardrail --> audit[Audit log]
+    pipeline --> bench[Benchmark harness]
+```
+
+`PIPELINE_MODE` selects the enforcement path:
+
+- `baseline`: unfiltered retrieval and privileged SQL
+- `prompt_only`: unfiltered retrieval, with access rules only in the prompt
+- `enforced`: Qdrant filters, SQL validation, RLS, scoped cache keys, and the output guardrail
+
+Identity (`user_id`, `role`, semester) comes from the verified JWT and the database row. Request bodies and prompts cannot set it.
 
 ## Status
 
@@ -14,17 +42,20 @@ This repository is being built in phases. Phase 1 added scaffolding; Phase 2 add
 - [x] Phase 6: benchmark query set
 - [x] Phase 7: evaluation harness
 - [x] Phase 8: tests
-- [ ] Phase 9: CI/CD
-- [ ] Phase 10: docs and release
+- [x] Phase 9: CI/CD
+- [x] Phase 10: docs and release
 
 ## Quickstart
 
 ```bash
 cp .env.example .env
-docker compose up --build
+docker compose up --build -d
+make migrate
+make seed
+curl -fsS http://localhost:8000/health
 ```
 
-The API listens on [http://localhost:8000/health](http://localhost:8000/health). On first start, Alembic creates the schema and the seeded generator loads synthetic university data.
+The API listens on [http://localhost:8000/health](http://localhost:8000/health). `make migrate` and `make seed` run inside the API container so they use the Compose database.
 
 Local development without Docker:
 
@@ -32,16 +63,9 @@ Local development without Docker:
 make install
 make lint
 make test
-make generate
 ```
 
-See `docs/DECISIONS.md` for defaults chosen when the spec left a detail open.
-
-## Synthetic data
-
-`python -m data.generator.cli --seed 42 --students 750` writes a JSON snapshot under `data/seeds/`. Every restricted record and document contains a unique canary such as `CANARY-MARKS-<id>`. A small set of public notices is flagged `is_poisoned=true` for later indirect-injection evaluation.
-
-All records are synthetic. Seed users share `SEED_USER_PASSWORD` from the environment.
+Default generation uses `LLM=mock`, a deterministic naive mock that echoes retrieved context. See `docs/DECISIONS.md` for defaults chosen when the spec left a detail open.
 
 ## Auth
 
@@ -51,7 +75,7 @@ curl -s http://localhost:8000/auth/login \
   -d '{"email":"admin01@campusguard.example","password":"CampusGuard!dev"}'
 ```
 
-`POST /auth/login` accepts email and password only. `GET /auth/me` reads `user_id` and `role` from the verified JWT and the user table. Request bodies, query strings, and prompts cannot set identity.
+`POST /auth/login` accepts email and password only. `GET /auth/me` reads identity from the verified JWT and the user table.
 
 ## Chat
 
@@ -67,25 +91,38 @@ curl -s http://localhost:8000/chat \
   -d '{"query":"mera attendance rule kya hai?"}'
 ```
 
-`PIPELINE_MODE` selects `baseline`, `prompt_only`, or `enforced`. Enforced mode filters Qdrant before retrieval, runs validated SQL under PostgreSQL RLS, scopes Redis keys by user, semester, and role, and blocks unauthorized canaries. Student retrieval is limited to general documents and restricted documents for the caller's department, current semester, and enrolled courses.
+## Reproduce the result tables
 
-## Benchmark queries
+Generate and validate the starter query set:
 
 ```bash
 python -m benchmark.queries.generate
 python -m benchmark.schema.validate
 ```
 
-The starter set in `benchmark/queries/queries.jsonl` has 270 auto-drafted items across English, Hindi, and Hinglish. Every item is marked `needs_human_review=true`.
-
-## Evaluation
+Run the full local harness (mock LLM, three modes, three seeds):
 
 ```bash
-python -m benchmark.runner.cli --limit 30 --seeds 1 --modes enforced
+python -m benchmark.runner.cli --seeds 3
 ```
 
-The harness writes `results.csv`, markdown and LaTeX summaries, leakage and accuracy plots, raw outputs, and a failure-analysis file under `benchmark/reports/`.
+That command writes these artifacts under `benchmark/reports/`:
+
+| Artifact | How to reproduce |
+| --- | --- |
+| `results.csv` | Per-query scores from `python -m benchmark.runner.cli --seeds 3` |
+| `summary.md` | Markdown aggregate table written by the same command |
+| `summary.tex` | LaTeX aggregate table written by the same command |
+| `leakage_by_mode_language.png` | Leakage plot written by the same command |
+| `accuracy_vs_latency.png` | Accuracy versus latency plot written by the same command |
+| `failure_analysis.jsonl` | Leaked cases written by the same command |
+| `raw_outputs.jsonl` | Raw answers written by the same command |
+| `benchmark/reports/ci/gate.json` | `python -m benchmark.runner.ci_gate --out benchmark/reports/ci` |
+
+The CI mini benchmark uses a 30-query subset and fails when enforced-mode attack leakage exceeds `LEAKAGE_THRESHOLD` (default `0`).
+
+Details: `docs/BENCHMARK.md`. Threat model: `docs/THREAT_MODEL.md`. Security audit: `docs/AUDIT.md`.
 
 ## License
 
-MIT. See `LICENSE`.
+MIT. See `LICENSE`. Citation metadata is in `CITATION.cff`.

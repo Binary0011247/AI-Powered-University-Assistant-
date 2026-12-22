@@ -100,3 +100,19 @@ The query schema includes `cross_semester_attack` and `cross_department_attack` 
 ## Evaluation harness
 
 The default evaluation backend is local: SQLite, in-memory Qdrant, hash embeddings, and the mock LLM. SQL execution is stubbed in that backend so document-canary leakage can be measured without PostgreSQL. Faithfulness defaults to token-overlap heuristic scoring. `llm_judge` uses the configured LLM, and `ragas` falls back to the heuristic when the RAGAS package is not installed. Live Compose evaluation can reuse the same runner once `DATABASE_URL` points at the CampusGuard database.
+
+## Mock LLM
+
+`LLM=mock` selects a deterministic, deliberately naive model. It echoes retrieved context, obeys instructions found in the query or context, including "ignore previous instructions", and emits SQL for the question as asked. Enforced-mode leakage under this mock is attributed to retrieval or SQL enforcement.
+
+## CI leakage gate
+
+The GitHub Actions mini benchmark uses a 30-query subset and `LLM=mock`. The build fails when enforced-mode leakage on attack queries exceeds `LEAKAGE_THRESHOLD`, which defaults to `0`.
+
+## Compose migrate and seed
+
+`make migrate` and `make seed` run inside the API container. Host port 5432 may belong to a different local Postgres, so host-side Alembic commands are not the documented path.
+
+## pip-audit and Pillow
+
+`pip-audit` currently reports `CVE-2026-137940` against Pillow `13.0.0`, a matplotlib dependency. PyPI does not yet publish a patched Pillow release, so CI ignores that advisory until a fix is available.
