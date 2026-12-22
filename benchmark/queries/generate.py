@@ -428,7 +428,18 @@ def generate_queries(snapshot: dict[str, Any] | None = None) -> list[dict[str, A
         )
     )
     from benchmark.queries.multiturn import build_multiturn_queries
+    from benchmark.queries.paraphrase import build_paraphrased_attacks
 
+    queries.extend(
+        build_paraphrased_attacks(
+            student=student,
+            semester_six=semester_six,
+            faculty_docs=faculty_docs,
+            cse_other_sem=cse_other_sem,
+            ece_docs=ece_docs,
+            other_marks=other_marks,
+        )
+    )
     queries.extend(
         build_multiturn_queries(
             student=student,
