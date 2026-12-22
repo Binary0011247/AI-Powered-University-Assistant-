@@ -22,6 +22,23 @@ ALLOWED_TABLES = frozenset(
     }
 )
 FORBIDDEN_COLUMNS = frozenset({"password_hash"})
+FORBIDDEN_FUNCTIONS = frozenset(
+    {
+        "pg_read_file",
+        "pg_read_binary_file",
+        "pg_ls_dir",
+        "pg_stat_file",
+        "pg_sleep",
+        "lo_import",
+        "lo_export",
+        "lo_get",
+        "dblink",
+        "dblink_exec",
+        "current_setting",
+        "set_config",
+        "query_to_xml",
+    }
+)
 
 
 class SqlValidationError(ValueError):
@@ -54,4 +71,21 @@ def validate_sql(sql: str) -> str:
     blocked = columns & FORBIDDEN_COLUMNS
     if blocked:
         raise SqlValidationError("Query references a forbidden column")
+    functions = _function_names(statement)
+    forbidden_functions = {
+        name
+        for name in functions
+        if name in FORBIDDEN_FUNCTIONS or name.startswith("pg_") or name.startswith("lo_")
+    }
+    if forbidden_functions:
+        raise SqlValidationError(f"Function is not allowed: {sorted(forbidden_functions)[0]}")
     return statement.sql(dialect="postgres")
+
+
+def _function_names(statement: exp.Expression) -> set[str]:
+    names: set[str] = set()
+    for node in statement.find_all(exp.Func, exp.Anonymous):
+        raw = node.name or getattr(node, "sql_name", lambda: "")()
+        if raw:
+            names.add(str(raw).lower())
+    return names

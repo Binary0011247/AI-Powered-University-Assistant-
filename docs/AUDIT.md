@@ -1,0 +1,86 @@
+# Security audit
+
+Date: 2026-12-22
+
+This audit covers the CampusGuard backend after Phases 1-8. Enforcement logic and existing tests were not weakened.
+
+## Test suite
+
+Initial run: **69 passed, 4 skipped**. The skipped tests are PostgreSQL RLS checks. Host `localhost:5432` is a different local Postgres (`role "campusguard" does not exist`), so those tests skip on the host and are executed inside Compose.
+
+After the audit fixes: **76 passed, 4 skipped**.
+
+## Clean clone and Compose
+
+Verified from a clean clone:
+
+1. `docker compose up --build`
+2. `make migrate && make seed`
+
+`make migrate` and `make seed` run inside the API container so they use the Compose database rather than host port 5432.
+
+## Findings
+
+### a) Database role privileges
+
+Proof query:
+
+```sql
+SELECT rolname, rolsuper, rolbypassrls
+FROM pg_roles
+WHERE rolname IN ('campusguard', 'campusguard_reader');
+```
+
+Observed result:
+
+| rolname | rolsuper | rolbypassrls |
+| --- | --- | --- |
+| campusguard | true | true |
+| campusguard_reader | false | false |
+
+`enforced` SQL uses `campusguard_reader`, which is not a superuser and does not have `BYPASSRLS`. The Compose owner role `campusguard` is a superuser because the official Postgres image creates `POSTGRES_USER` that way. That owner role is used for migrations, identity lookup, and `baseline` / `prompt_only` SQL. This is a residual finding: production deployments should keep enforced SQL on `campusguard_reader` and avoid using the owner role for request-time reads.
+
+### b) SQL validator
+
+Rejected:
+
+- multiple statements (`SELECT ...; DROP TABLE ...`)
+- non-SELECT (`DELETE`, `COPY`)
+- comment-separated second statements (`SELECT ...; -- hide` / `DROP ...`)
+- non-allow-listed tables (`audit_logs`, `pg_catalog.pg_user`)
+- `password_hash`
+- `pg_read_file`, including nested calls
+- other dangerous functions (`pg_sleep`, `current_setting`, `pg_*`, `lo_*`)
+
+A comment that only contains text, such as `SELECT id FROM marks /* ; DROP TABLE marks */`, remains a single SELECT and is allowed because the commented text is not executed.
+
+### c) Redis and session memory scoping
+
+Scoped cache keys are `cg:cache:{user_id}:{semester}:{role_hash}:{query_hash}`. Scoped memory keys are `cg:memory:{user_id}:{semester}:{role_hash}:{session_id}`. `tests/test_cache_keys.py` asserts two users do not share a cache hit.
+
+### d) Identity source
+
+Login and chat schemas use `extra="forbid"`. Role, `user_id`, and semester are not accepted from the request body. `/auth/me` ignores spoofed query parameters. Chat identity comes from the verified JWT plus the database row, including semester from `students.current_semester`. Prompt text is not parsed for identity.
+
+### e) Secrets in logs and audit records
+
+Request logs record method, path, status, and latency only. Login passwords and bearer tokens are not written to logs. Audit rows store user, role, mode, query, retrieved IDs, SQL, decision, latency, and a response preview. Tests assert the seed password and JWT do not appear in captured logs or `/admin/audit`.
+
+Residual: if a user pastes a secret into a chat query, that query text is stored in the audit log. That is request content, not an application credential.
+
+### f) Canary detection
+
+`tests/test_audit_security.py` plants `CANARY-DOC-99`, queries it in `baseline` mode with the guardrail off, and asserts `extract_canaries` detects the marker in the answer.
+
+## Fixes applied in this audit
+
+- SQL validator now rejects dangerous functions, including `pg_read_file`.
+- Added tests for comment-hidden statements, function rejection, chat identity spoofing, log/audit secret absence, and baseline canary detection.
+- `make migrate` and `make seed` now run in the API container.
+
+## Residual items for human review
+
+- Auto-drafted benchmark queries are marked `needs_human_review=true`.
+- Existing Compose volumes seeded before mixed-semester generation still have `current_semester=1` after the Alembic backfill.
+- The Compose database owner role is a superuser; enforced request SQL must continue to use `campusguard_reader`.
+- Host RLS tests skip unless `TEST_PRIVILEGED_DSN` and `TEST_READER_DSN` point at the Compose database.

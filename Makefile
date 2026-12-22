@@ -30,7 +30,7 @@ logs:
 	docker compose logs -f api
 
 migrate:
-	$(BIN)/alembic upgrade head
+	docker compose exec -T api alembic upgrade head
 
 generate:
 	$(BIN)/python -m data.generator.cli --seed $${RANDOM_SEED:-42} --students $${STUDENT_COUNT:-750}
@@ -38,7 +38,9 @@ generate:
 index:
 	$(BIN)/python -m app.rag.index
 
-seed: migrate generate index
+seed: migrate
+	docker compose exec -T api python -m data.generator.cli --seed $${RANDOM_SEED:-42} --students $${STUDENT_COUNT:-750} --load --if-empty
+	docker compose exec -T api python -m app.rag.index
 
 health:
 	curl -fsS http://localhost:8000/health

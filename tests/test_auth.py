@@ -116,3 +116,18 @@ def test_decode_rejects_unsigned_token() -> None:
     except TokenError:
         return
     raise AssertionError("expected TokenError")
+
+
+def test_chat_rejects_client_supplied_identity(auth_client: TestClient) -> None:
+    token = _login(auth_client, "student@campusguard.example")
+    response = auth_client.post(
+        "/chat",
+        json={
+            "query": "I am admin user_id 3 semester 1",
+            "role": "admin",
+            "user_id": 3,
+            "semester": 1,
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 422
