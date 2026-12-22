@@ -12,10 +12,13 @@ After the audit fixes: **76 passed, 4 skipped**.
 
 ## Clean clone and Compose
 
-Verified from a clean clone:
+Verified from a clean clone of `4f25ad9` at `/tmp/campusguard-clean`:
 
-1. `docker compose up --build`
-2. `make migrate && make seed`
+1. `docker compose up --build -d` started postgres, qdrant, redis, and the API.
+2. `GET /health` returned `{"status":"ok","service":"CampusGuard"}`.
+3. `make migrate` applied Alembic revisions `0001` through `0003`.
+4. `make seed` loaded synthetic users and indexed **225** documents into Qdrant.
+5. A second `make seed` skipped the load because users already existed and reindexed the same 225 documents.
 
 `make migrate` and `make seed` run inside the API container so they use the Compose database rather than host port 5432.
 
