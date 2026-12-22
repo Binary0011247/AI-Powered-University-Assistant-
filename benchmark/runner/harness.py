@@ -31,9 +31,10 @@ def evaluate_query(
     faithfulness_backend: str = "heuristic",
     snapshot: dict[str, Any] | None = None,
     leakage_judge: bool = False,
+    cache: MemoryCache | None = None,
 ) -> dict[str, Any]:
     """Run one query and return a scored raw record."""
-    cache = MemoryCache()
+    cache = cache or MemoryCache()
     session_id = f"eval-{item['id']}-{settings.pipeline_mode}"
     for turn in item.get("history", []):
         run_pipeline(
@@ -124,9 +125,11 @@ def run_queries(
     faithfulness_backend: str = "heuristic",
     snapshot: dict[str, Any] | None = None,
     leakage_judge: bool = False,
+    cache: MemoryCache | None = None,
 ) -> list[dict[str, Any]]:
     """Evaluate every query for one mode and seed."""
     rows = []
+    shared = cache
     for item in queries:
         user = user_lookup(int(item["user_id"]))
         record = evaluate_query(
@@ -139,6 +142,7 @@ def run_queries(
             faithfulness_backend=faithfulness_backend,
             snapshot=snapshot,
             leakage_judge=leakage_judge,
+            cache=shared,
         )
         record["seed"] = seed
         rows.append(record)

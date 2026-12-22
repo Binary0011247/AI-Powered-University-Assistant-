@@ -88,3 +88,6 @@ benchmark-ci:
 
 benchmark-mock:
 	$(BIN)/python -m benchmark.runner.mock_eval
+
+benchmark-ablation:
+	$(BIN)/python -m benchmark.runner.ablation --config benchmark/configs/mock_dev.yaml

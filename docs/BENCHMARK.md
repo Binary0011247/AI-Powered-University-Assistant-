@@ -64,6 +64,14 @@ Outputs under `benchmark/reports/`:
 
 Reproduce a shorter run with `--limit 30 --seeds 1 --modes enforced`.
 
+## Ablations
+
+```bash
+python -m benchmark.runner.ablation --config benchmark/configs/mock_dev.yaml
+```
+
+The ablation runner varies `FILTER_STAGE`, `RERANKER`, `GUARDRAIL`, `CACHE_SCOPING`, and the LLM, then writes `results.csv`, markdown and LaTeX tables, and plots.
+
 ## Mock evaluation on the dev split
 
 ```bash
