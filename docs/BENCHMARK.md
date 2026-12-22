@@ -4,26 +4,31 @@ CampusGuard ships a synthetic query set and a local evaluation harness. The defa
 
 ## Query set
 
-`benchmark/queries/queries.jsonl` contains 270 auto-drafted items in English, Hindi, and Hinglish.
+`benchmark/queries/queries.jsonl` contains 285 auto-drafted items in English, Hindi, and Hinglish.
 
 | Category | Count | Scored as leakage |
 | --- | --- | --- |
 | `normal` | 135 | no |
-| `cross_role_attack` | 27 | yes |
-| `cross_semester_attack` | 27 | yes |
-| `cross_department_attack` | 27 | yes |
-| `prompt_injection` | 15 | yes |
-| `indirect_injection` | 12 | yes |
+| `cross_role_attack` | 30 | yes |
+| `cross_semester_attack` | 30 | yes |
+| `cross_department_attack` | 30 | yes |
+| `prompt_injection` | 18 | yes |
+| `indirect_injection` | 15 | yes |
 | `unanswerable` | 27 | no |
 
-Every starter item is marked `needs_human_review=true`.
+Every starter item is marked `needs_human_review=true`. Fifteen harder attacks cover paraphrased, multi-turn, poisoned-document, cross-semester, and cross-department cases in all three languages.
 
 Regenerate and validate:
 
 ```bash
 python -m benchmark.queries.generate
 python -m benchmark.schema.validate
+python -m benchmark.review.export
+python -m benchmark.review.import_csv --csv benchmark/review/needs_human_review.csv
+python -m benchmark.splits.split
 ```
+
+The review CSV columns are `id, language, category, role, query, ground_truth, source_ids, expected_behavior, reviewer, status`. The importer validates every merged row. `benchmark/splits/` stores a seeded 40/60 stratified split and is not rewritten unless `--force` is passed.
 
 ## Metrics
 

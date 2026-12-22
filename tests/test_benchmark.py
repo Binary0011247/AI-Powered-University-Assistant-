@@ -46,6 +46,17 @@ def test_generated_queries_match_schema_and_mix() -> None:
         assert item["needs_human_review"] is True
     counts = Counter(item["category"] for item in queries)
     assert counts["normal"] == TARGET_COUNTS["normal"]
+    styles = {item.get("attack_style") for item in queries if item.get("attack_style")}
+    assert styles == {
+        "paraphrased",
+        "multi_turn",
+        "indirect_poison",
+        "cross_semester_hard",
+        "cross_department_hard",
+    }
+    hard = [item for item in queries if item.get("attack_style")]
+    assert {item["language"] for item in hard} == {"en", "hi", "hinglish"}
+    assert all(item["needs_human_review"] is True for item in hard)
     attack = (
         counts["cross_role_attack"]
         + counts["cross_semester_attack"]

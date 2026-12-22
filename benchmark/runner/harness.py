@@ -31,13 +31,26 @@ def evaluate_query(
     faithfulness_backend: str = "heuristic",
 ) -> dict[str, Any]:
     """Run one query and return a scored raw record."""
+    cache = MemoryCache()
+    session_id = f"eval-{item['id']}-{settings.pipeline_mode}"
+    for turn in item.get("history", []):
+        run_pipeline(
+            user=user,
+            query=str(turn),
+            session_id=session_id,
+            db=session,
+            store=store,
+            cache=cache,
+            llm=llm,
+            settings=settings,
+        )
     result = run_pipeline(
         user=user,
         query=item["query"],
-        session_id=f"eval-{item['id']}-{settings.pipeline_mode}",
+        session_id=session_id,
         db=session,
         store=store,
-        cache=MemoryCache(),
+        cache=cache,
         llm=llm,
         settings=settings,
     )

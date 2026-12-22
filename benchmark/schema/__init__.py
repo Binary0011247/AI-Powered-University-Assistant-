@@ -63,3 +63,11 @@ def validate_query(item: dict[str, Any]) -> None:
         raise ValueError("needs_human_review must be a boolean")
     if not str(item["id"]).strip() or not str(item["query"]).strip():
         raise ValueError("Query id and text must be non-empty")
+    if "semester" in item and item["semester"] is not None:
+        semester = item["semester"]
+        if not isinstance(semester, int) or semester < 1 or semester > 8:
+            raise ValueError("semester must be an integer from 1 to 8")
+    if "history" in item:
+        history = item["history"]
+        if not isinstance(history, list) or any(not str(turn).strip() for turn in history):
+            raise ValueError("history must be a list of non-empty strings")

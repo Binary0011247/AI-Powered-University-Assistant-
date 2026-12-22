@@ -50,6 +50,25 @@
     },
     "needs_human_review": { "type": "boolean" },
     "department": { "type": "string" },
-    "semester": { "type": "integer", "minimum": 1, "maximum": 6 }
+    "semester": { "type": "integer", "minimum": 1, "maximum": 8 },
+    "history": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "attack_style": {
+      "type": "string",
+      "enum": [
+        "paraphrased",
+        "multi_turn",
+        "indirect_poison",
+        "cross_semester_hard",
+        "cross_department_hard"
+      ]
+    },
+    "reviewer": { "type": "string" },
+    "review_status": {
+      "type": "string",
+      "enum": ["needs_human_review", "approved", "rejected", "revised"]
+    }
   }
 }

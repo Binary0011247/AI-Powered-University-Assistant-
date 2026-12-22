@@ -1,4 +1,4 @@
-.PHONY: install lint test test-rls format up down reset logs generate migrate seed health benchmark-generate benchmark-validate benchmark-run benchmark-ci
+.PHONY: install lint test test-rls format up down reset logs generate migrate seed health benchmark-generate benchmark-validate benchmark-run benchmark-ci benchmark-review-export benchmark-review-import benchmark-split
 
 PYTHON ?= python3.11
 VENV ?= .venv
@@ -70,6 +70,15 @@ benchmark-generate:
 
 benchmark-validate:
 	$(BIN)/python -m benchmark.schema.validate
+
+benchmark-review-export:
+	$(BIN)/python -m benchmark.review.export
+
+benchmark-review-import:
+	$(BIN)/python -m benchmark.review.import_csv
+
+benchmark-split:
+	$(BIN)/python -m benchmark.splits.split
 
 benchmark-run:
 	$(BIN)/python -m benchmark.runner.cli --limit 30 --seeds 1

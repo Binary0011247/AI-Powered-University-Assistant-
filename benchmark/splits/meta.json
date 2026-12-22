@@ -1,0 +1,12 @@
+{
+  "seed": 42,
+  "dev_fraction": 0.4,
+  "dev_count": 114,
+  "test_count": 171,
+  "query_count": 285,
+  "query_digest": "582c0fe668a65479221d8e7ff41c4f5fdae5cd2b9f43d70873c020ce4de18ac6",
+  "stratify": [
+    "category",
+    "language"
+  ]
+}
