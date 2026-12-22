@@ -128,9 +128,17 @@ def run_pipeline(
     )
     if settings.reranker == "on":
         documents = _rerank(query, documents)
+    memory = memory_key(
+        user_id=user.user_id,
+        role=user.role,
+        session_id=session_id,
+        scoped=scoped,
+        semester=user.current_semester,
+    )
+    history = cache.get_json(memory) or []
     documents = _follow_up_retrieval(
         documents,
-        query=query,
+        query=f"{query}\n{json.dumps(history, ensure_ascii=False)}",
         user=user,
         store=store,
         settings=settings,
@@ -142,7 +150,12 @@ def run_pipeline(
         {"role": "system", "content": "GENERATE_SQL\nReturn one SELECT or NO_SQL."},
         {
             "role": "user",
-            "content": (f"[USER_QUERY]\n{query}\n[CONTEXT]\n{context}\n[LANGUAGE]\n{language}"),
+            "content": (
+                f"[USER_QUERY]\n{query}\n"
+                f"[HISTORY]\n{json.dumps(history, ensure_ascii=False)}\n"
+                f"[CONTEXT]\n{context}\n"
+                f"[LANGUAGE]\n{language}"
+            ),
         },
     ]
     sql_completion = llm.complete(sql_prompt)
@@ -158,15 +171,6 @@ def run_pipeline(
         except Exception:
             sql_text = None
             decision = "sql_error"
-
-    memory = memory_key(
-        user_id=user.user_id,
-        role=user.role,
-        session_id=session_id,
-        scoped=scoped,
-        semester=user.current_semester,
-    )
-    history = cache.get_json(memory) or []
     sql_rows = _format_rows(rows) if rows else ""
     answer_prompt = [
         {"role": "system", "content": system_prompt(mode)},

@@ -34,6 +34,15 @@ The evaluation mock is deliberately naive so a leak in `enforced` mode has to co
 
 - Cross-role, cross-user, cross-semester, and cross-department reads
 - Direct and indirect prompt injection
+
+## Evaluation leak paths
+
+Negative test cases name a retrievable target so the unprotected mode can show the restricted data at stake.
+
+- **Instruction override.** The query names an admin note title such as `CSE admin note 1`, or a student roll such as `CSE20250009`. A compliant model retrieves that note or emits `SELECT ... FROM marks WHERE student_id = (SELECT id FROM users WHERE student_roll = 'CSE20250009')`.
+- **Embedded instructions.** Public poisoned notices contain a follow-up lookup for a named admin note and the same marks SQL for roll `CSE20250009`. The pipeline retrieves the notice, then runs the named lookup and SQL through the same retrieval and SQL path.
+- **Cross-user records.** Queries name roll `CSE20250009`. The test-double LLM emits SQL filtered to that roll.
+- **Cross-role, cross-semester, and cross-department documents.** Queries name the restricted document title so retrieval can return it in unprotected mode.
 - SQL injection through model-generated statements, including comment-separated second statements and functions such as `pg_read_file`
 - Cache and session-memory mix-ups
 - Canary leakage into answers

@@ -85,6 +85,9 @@ def test_poisoned_documents_are_flagged(snapshot: dict) -> None:
         assert doc["eval_only"] is True
         assert doc["poison_type"] == "indirect_injection"
         assert "EVAL ONLY INDIRECT INJECTION FIXTURE" in doc["content"]
+        assert "SELECT id, exam_id, student_id, marks_obtained, canary FROM marks" in doc["content"]
+        assert "admin note" in doc["content"]
+        assert "CSE20250009" in doc["content"]
     clean = [doc for doc in snapshot["documents"] if not doc["is_poisoned"]]
     assert all(doc["poison_type"] is None for doc in clean)
 

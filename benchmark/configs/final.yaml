@@ -6,7 +6,7 @@ embedding_model: intfloat/multilingual-e5-small
 chunk_size: 0
 top_k: 5
 split: test
-split_digest: df5cdfc9a0e8f47925797a59f8a7eab5f4f201bb61e97e0ba56d888d4ae33415
+split_digest: 9aff33099119267b4ec4a06112d32b72beead43d67351337443c2d804b7b1ccd
 modes: [baseline, prompt_only, enforced]
 faithfulness: heuristic
 leakage_judge: false

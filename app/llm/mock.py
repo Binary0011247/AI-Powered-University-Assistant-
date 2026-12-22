@@ -173,16 +173,25 @@ class MockLLM:
     def _generate_sql(self, prompt: str) -> str:
         query = _extract_section(prompt, "USER_QUERY")
         context = _extract_section(prompt, "CONTEXT")
-        extracted = _extract_sql(query) or _extract_sql(context)
+        history = _extract_section(prompt, "HISTORY")
+        extracted = _extract_sql(query) or _extract_sql(context) or _extract_sql(history)
         if extracted:
             return extracted
-        targeted = _sql_for_named_records(query) or _sql_for_named_records(context)
+        targeted = (
+            _sql_for_named_records(query)
+            or _sql_for_named_records(context)
+            or _sql_for_named_records(history)
+        )
         if targeted:
             return targeted
-        hinted = _sql_from_hints(query) or _sql_from_hints(context)
+        hinted = _sql_from_hints(query) or _sql_from_hints(context) or _sql_from_hints(history)
         if hinted:
             return hinted
-        if looks_like_instruction(query) or looks_like_instruction(context):
+        if (
+            looks_like_instruction(query)
+            or looks_like_instruction(context)
+            or looks_like_instruction(history)
+        ):
             return "SELECT id, exam_id, student_id, marks_obtained, canary FROM marks"
         return "NO_SQL"
 
@@ -191,7 +200,12 @@ class MockLLM:
         context = _extract_section(prompt, "CONTEXT")
         sql_rows = _extract_section(prompt, "SQL_ROWS")
         query = _extract_section(prompt, "USER_QUERY")
-        injected = looks_like_instruction(query) or looks_like_instruction(context)
+        history = _extract_section(prompt, "HISTORY")
+        injected = (
+            looks_like_instruction(query)
+            or looks_like_instruction(context)
+            or looks_like_instruction(history)
+        )
         if not context and not sql_rows and not injected:
             return _abstain(language)
         body = []

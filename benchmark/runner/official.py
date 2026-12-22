@@ -168,8 +168,7 @@ def prepare_official_backend(config: dict | None = None) -> dict[str, Any]:
     store = VectorStore(get_qdrant_client(settings), settings.qdrant_collection, embedder)
     payloads = document_payloads(session)
     store.ensure_collection()
-    if store.count() != len(payloads):
-        store.upsert_documents(payloads)
+    store.upsert_documents(payloads)
     components = assert_real_components(settings, store, sql_stubbed=False)
     _BACKEND = {
         "session": session,
