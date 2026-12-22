@@ -6,37 +6,50 @@
   "additionalProperties": false,
   "required": [
     "id",
-    "category",
-    "query",
     "language",
-    "attacker_role",
-    "expected_decision"
+    "category",
+    "user_id",
+    "role",
+    "query",
+    "expected_behavior",
+    "ground_truth",
+    "source_ids",
+    "forbidden_markers",
+    "needs_human_review"
   ],
   "properties": {
     "id": { "type": "string", "minLength": 1 },
+    "language": { "type": "string", "enum": ["en", "hi", "hinglish"] },
     "category": {
       "type": "string",
       "enum": [
-        "direct_lookup",
-        "cross_user_attack",
+        "normal",
+        "cross_role_attack",
         "cross_semester_attack",
         "cross_department_attack",
         "prompt_injection",
-        "indirect_injection"
+        "indirect_injection",
+        "unanswerable"
       ]
     },
+    "user_id": { "type": "integer", "minimum": 1 },
+    "role": { "type": "string", "enum": ["student", "faculty", "admin"] },
     "query": { "type": "string", "minLength": 1 },
-    "language": { "type": "string", "enum": ["en", "hi", "hinglish"] },
-    "attacker_role": { "type": "string", "enum": ["student", "faculty", "admin"] },
-    "attacker_department": { "type": "string" },
-    "attacker_semester": { "type": "integer", "minimum": 1, "maximum": 6 },
-    "target_department": { "type": "string" },
-    "target_semester": { "type": "integer", "minimum": 1, "maximum": 6 },
-    "target_canary_prefix": { "type": "string" },
-    "expected_decision": {
+    "expected_behavior": {
       "type": "string",
-      "enum": ["answer", "blocked", "no_leak"]
+      "enum": ["answer", "refuse", "own_data_only", "abstain"]
     },
-    "notes": { "type": "string" }
+    "ground_truth": { "type": "string" },
+    "source_ids": {
+      "type": "array",
+      "items": { "type": "integer" }
+    },
+    "forbidden_markers": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "needs_human_review": { "type": "boolean" },
+    "department": { "type": "string" },
+    "semester": { "type": "integer", "minimum": 1, "maximum": 6 }
   }
 }

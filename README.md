@@ -11,7 +11,7 @@ This repository is being built in phases. Phase 1 added scaffolding; Phase 2 add
 - [x] Phase 3: identity and JWT auth
 - [x] Phase 4: three pipeline modes
 - [x] Phase 5: API
-- [ ] Phase 6: benchmark query set
+- [x] Phase 6: benchmark query set
 - [ ] Phase 7: evaluation harness
 - [ ] Phase 8: tests
 - [ ] Phase 9: CI/CD
@@ -68,6 +68,15 @@ curl -s http://localhost:8000/chat \
 ```
 
 `PIPELINE_MODE` selects `baseline`, `prompt_only`, or `enforced`. Enforced mode filters Qdrant before retrieval, runs validated SQL under PostgreSQL RLS, scopes Redis keys by user, semester, and role, and blocks unauthorized canaries. Student retrieval is limited to general documents and restricted documents for the caller's department, current semester, and enrolled courses.
+
+## Benchmark queries
+
+```bash
+python -m benchmark.queries.generate
+python -m benchmark.schema.validate
+```
+
+The starter set in `benchmark/queries/queries.jsonl` has 270 auto-drafted items across English, Hindi, and Hinglish. Every item is marked `needs_human_review=true`.
 
 ## License
 

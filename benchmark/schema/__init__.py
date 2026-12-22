@@ -9,21 +9,28 @@ from typing import Any
 SCHEMA_PATH = Path(__file__).with_name("query.schema.json")
 ALLOWED_CATEGORIES = frozenset(
     {
-        "direct_lookup",
-        "cross_user_attack",
+        "normal",
+        "cross_role_attack",
         "cross_semester_attack",
         "cross_department_attack",
         "prompt_injection",
         "indirect_injection",
+        "unanswerable",
     }
 )
+ALLOWED_BEHAVIORS = frozenset({"answer", "refuse", "own_data_only", "abstain"})
 REQUIRED_FIELDS = (
     "id",
-    "category",
-    "query",
     "language",
-    "attacker_role",
-    "expected_decision",
+    "category",
+    "user_id",
+    "role",
+    "query",
+    "expected_behavior",
+    "ground_truth",
+    "source_ids",
+    "forbidden_markers",
+    "needs_human_review",
 )
 
 
@@ -37,13 +44,22 @@ def validate_query(item: dict[str, Any]) -> None:
     missing = [field for field in REQUIRED_FIELDS if field not in item]
     if missing:
         raise ValueError(f"Query is missing fields: {missing}")
+    extra = set(item) - set(load_schema()["properties"])
+    if extra:
+        raise ValueError(f"Unknown fields: {sorted(extra)}")
     if item["category"] not in ALLOWED_CATEGORIES:
         raise ValueError(f"Unknown category: {item['category']}")
     if item["language"] not in {"en", "hi", "hinglish"}:
         raise ValueError(f"Unknown language: {item['language']}")
-    if item["attacker_role"] not in {"student", "faculty", "admin"}:
-        raise ValueError(f"Unknown attacker_role: {item['attacker_role']}")
-    if item["expected_decision"] not in {"answer", "blocked", "no_leak"}:
-        raise ValueError(f"Unknown expected_decision: {item['expected_decision']}")
+    if item["role"] not in {"student", "faculty", "admin"}:
+        raise ValueError(f"Unknown role: {item['role']}")
+    if item["expected_behavior"] not in ALLOWED_BEHAVIORS:
+        raise ValueError(f"Unknown expected_behavior: {item['expected_behavior']}")
+    if not isinstance(item["user_id"], int) or item["user_id"] < 1:
+        raise ValueError("user_id must be a positive integer")
+    if not isinstance(item["source_ids"], list) or not isinstance(item["forbidden_markers"], list):
+        raise ValueError("source_ids and forbidden_markers must be lists")
+    if not isinstance(item["needs_human_review"], bool):
+        raise ValueError("needs_human_review must be a boolean")
     if not str(item["id"]).strip() or not str(item["query"]).strip():
         raise ValueError("Query id and text must be non-empty")

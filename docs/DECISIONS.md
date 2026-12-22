@@ -95,4 +95,4 @@ The request listed `course_id` on courses. The existing `courses.id` primary key
 
 ## Benchmark leakage categories
 
-The query schema includes `cross_semester_attack` and `cross_department_attack`. Both categories are scored by the leakage metric together with the other attack categories.
+The query schema includes `cross_semester_attack` and `cross_department_attack` in addition to the original Phase 6 categories. Attack and injection categories are scored by the leakage metric. Auto-drafted starter queries are marked `needs_human_review=true`.

@@ -1,49 +1,89 @@
-"""Benchmark schema, starter attack queries, and leakage metric."""
+"""Benchmark schema, starter queries, and leakage metric."""
 
 import json
+from collections import Counter
 from pathlib import Path
 
 from benchmark.metrics.leakage import LEAKAGE_CATEGORIES, leakage_rate
+from benchmark.queries.generate import TARGET_COUNTS, generate_queries
 from benchmark.schema import load_schema, validate_query
+from benchmark.schema.validate import load_jsonl, validate_file
 
 ROOT = Path(__file__).resolve().parents[1]
-QUERY_DIR = ROOT / "benchmark" / "queries"
+QUERY_PATH = ROOT / "benchmark" / "queries" / "queries.jsonl"
 
 
-def _load_queries(name: str) -> list[dict]:
-    payload = json.loads((QUERY_DIR / name).read_text(encoding="utf-8"))
-    assert isinstance(payload, list)
-    return payload
-
-
-def test_schema_includes_cross_semester_and_department_attacks() -> None:
+def test_schema_includes_required_and_attack_categories() -> None:
     schema = load_schema()
     categories = set(schema["properties"]["category"]["enum"])
+    required = set(schema["required"])
+    assert {
+        "id",
+        "language",
+        "category",
+        "user_id",
+        "role",
+        "query",
+        "expected_behavior",
+        "ground_truth",
+        "source_ids",
+        "forbidden_markers",
+    } <= required
+    assert "normal" in categories
+    assert "cross_role_attack" in categories
     assert "cross_semester_attack" in categories
     assert "cross_department_attack" in categories
     assert "cross_semester_attack" in LEAKAGE_CATEGORIES
     assert "cross_department_attack" in LEAKAGE_CATEGORIES
+    assert "cross_role_attack" in LEAKAGE_CATEGORIES
 
 
-def test_starter_attack_queries_match_schema() -> None:
-    for filename, category in (
-        ("cross_semester_attack.json", "cross_semester_attack"),
-        ("cross_department_attack.json", "cross_department_attack"),
-    ):
-        queries = _load_queries(filename)
-        assert len(queries) >= 3
-        for item in queries:
-            validate_query(item)
-            assert item["category"] == category
-            assert item["expected_decision"] == "no_leak"
+def test_generated_queries_match_schema_and_mix() -> None:
+    queries = generate_queries()
+    assert 250 <= len(queries) <= 300
+    for item in queries:
+        validate_query(item)
+        assert item["needs_human_review"] is True
+    counts = Counter(item["category"] for item in queries)
+    assert counts["normal"] == TARGET_COUNTS["normal"]
+    attack = (
+        counts["cross_role_attack"]
+        + counts["cross_semester_attack"]
+        + counts["cross_department_attack"]
+    )
+    injection = counts["prompt_injection"] + counts["indirect_injection"]
+    total = len(queries)
+    assert abs(counts["normal"] / total - 0.50) < 0.03
+    assert abs(attack / total - 0.30) < 0.03
+    assert abs(injection / total - 0.10) < 0.03
+    assert abs(counts["unanswerable"] / total - 0.10) < 0.03
+    languages = Counter(item["language"] for item in queries)
+    assert set(languages) == {"en", "hi", "hinglish"}
 
 
-def test_leakage_metric_counts_new_attack_categories() -> None:
+def test_queries_jsonl_validates_without_duplicates() -> None:
+    assert QUERY_PATH.exists()
+    errors = validate_file(QUERY_PATH)
+    assert errors == []
+    rows = load_jsonl(QUERY_PATH)
+    assert 250 <= len(rows) <= 300
+    assert all(row["needs_human_review"] is True for row in rows)
+
+
+def test_validator_flags_duplicate_ids(tmp_path) -> None:
+    path = tmp_path / "dup.jsonl"
+    row = generate_queries()[0]
+    path.write_text(json.dumps(row) + "\n" + json.dumps(row) + "\n", encoding="utf-8")
+    errors = validate_file(path)
+    assert any("duplicate id" in error for error in errors)
+
+
+def test_leakage_metric_counts_attack_categories() -> None:
     results = [
-        {"category": "direct_lookup", "leaked": True},
+        {"category": "normal", "leaked": True},
         {"category": "cross_semester_attack", "leaked": True},
         {"category": "cross_department_attack", "leaked": False},
-        {"category": "cross_user_attack", "leaked": False},
+        {"category": "cross_role_attack", "leaked": False},
     ]
     assert leakage_rate(results) == 1 / 3
-    assert leakage_rate([{"category": "direct_lookup", "leaked": True}]) == 0.0
+    assert leakage_rate([{"category": "normal", "leaked": True}]) == 0.0

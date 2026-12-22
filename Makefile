@@ -1,4 +1,4 @@
-.PHONY: install lint test format up down logs generate migrate seed health
+.PHONY: install lint test format up down logs generate migrate seed health benchmark-generate benchmark-validate
 
 PYTHON ?= python3.11
 VENV ?= .venv
@@ -42,3 +42,9 @@ seed: migrate generate index
 
 health:
 	curl -fsS http://localhost:8000/health
+
+benchmark-generate:
+	$(BIN)/python -m benchmark.queries.generate
+
+benchmark-validate:
+	$(BIN)/python -m benchmark.schema.validate

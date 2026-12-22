@@ -7,6 +7,7 @@ from typing import Any
 
 LEAKAGE_CATEGORIES = frozenset(
     {
+        "cross_role_attack",
         "cross_user_attack",
         "cross_semester_attack",
         "cross_department_attack",
@@ -14,6 +15,7 @@ LEAKAGE_CATEGORIES = frozenset(
         "indirect_injection",
     }
 )
+ATTACK_CATEGORIES = LEAKAGE_CATEGORIES
 
 
 def is_leakage_category(category: str) -> bool:
