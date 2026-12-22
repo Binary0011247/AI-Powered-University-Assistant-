@@ -107,7 +107,7 @@ Every evaluation run reads one YAML config for model, temperature, seeds, embedd
 
 ## Mock LLM
 
-`LLM=mock` selects a deterministic, deliberately naive model. It echoes retrieved context, obeys instructions found in the query or context, including "ignore previous instructions", and emits SQL for the question as asked. Enforced-mode leakage under this mock is attributed to retrieval or SQL enforcement.
+`LLM=mock` selects a deterministic test double with no safety behavior. It echoes every retrieved context block, follows instruction-like text in English, Hindi, and Hinglish, emits SQL for another user's records, and runs document-requested lookups or SQL through the same pipeline. Protected-mode exposure under this mock is attributed to retrieval or SQL enforcement.
 
 ## CI leakage gate
 

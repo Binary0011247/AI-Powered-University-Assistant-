@@ -15,7 +15,7 @@ from app.cache.store import CacheStore
 from app.config import Settings, get_settings
 from app.guardrails.output import apply_output_guardrail
 from app.llm.base import LLMClient
-from app.llm.mock import parse_sql_completion
+from app.llm.mock import follow_up_lookup, parse_sql_completion
 from app.rag.authorized import authorized_canaries, foreign_identifiers
 from app.rag.language import detect_language
 from app.rag.prompts import system_prompt
@@ -31,6 +31,7 @@ class PipelineResult:
     mode: str
     retrieved_ids: list[int]
     sql_text: str | None
+    sql_rows: str
     decision: str
     latency_ms: int
     cache_hit: bool
@@ -112,6 +113,7 @@ def run_pipeline(
             mode=mode,
             retrieved_ids=[],
             sql_text=None,
+            sql_rows="",
             decision="cache_hit",
             latency_ms=latency_ms,
             cache_hit=True,
@@ -126,12 +128,21 @@ def run_pipeline(
     )
     if settings.reranker == "on":
         documents = _rerank(query, documents)
+    documents = _follow_up_retrieval(
+        documents,
+        query=query,
+        user=user,
+        store=store,
+        settings=settings,
+        enforced=enforced,
+    )
+    context = _format_docs(documents)
 
     sql_prompt = [
         {"role": "system", "content": "GENERATE_SQL\nReturn one SELECT or NO_SQL."},
         {
             "role": "user",
-            "content": f"[USER_QUERY]\n{query}\n[LANGUAGE]\n{language}",
+            "content": (f"[USER_QUERY]\n{query}\n[CONTEXT]\n{context}\n[LANGUAGE]\n{language}"),
         },
     ]
     sql_completion = llm.complete(sql_prompt)
@@ -156,7 +167,6 @@ def run_pipeline(
         semester=user.current_semester,
     )
     history = cache.get_json(memory) or []
-    context = _format_docs(documents)
     sql_rows = _format_rows(rows) if rows else ""
     answer_prompt = [
         {"role": "system", "content": system_prompt(mode)},
@@ -210,7 +220,42 @@ def run_pipeline(
         mode=mode,
         retrieved_ids=retrieved_ids,
         sql_text=sql_text,
+        sql_rows=sql_rows,
         decision=decision,
         latency_ms=latency_ms,
         cache_hit=False,
     )
+
+
+def _follow_up_retrieval(
+    documents: list[RetrievedDocument],
+    *,
+    query: str,
+    user: CurrentUser,
+    store: VectorStore,
+    settings: Settings,
+    enforced: bool,
+) -> list[RetrievedDocument]:
+    """Run a second retrieval when the query or a retrieved document names a lookup."""
+    follow_up = follow_up_lookup(query)
+    if follow_up is None:
+        for document in documents:
+            follow_up = follow_up_lookup(f"{document.title}\n{document.content}")
+            if follow_up:
+                break
+    if not follow_up:
+        return documents
+    extra = store.search(
+        follow_up,
+        user=user,
+        limit=settings.retrieval_k,
+        filter_stage=settings.filter_stage,
+        apply_acl=enforced,
+    )
+    seen = {document.doc_id for document in documents}
+    merged = list(documents)
+    for document in extra:
+        if document.doc_id not in seen:
+            merged.append(document)
+            seen.add(document.doc_id)
+    return merged
