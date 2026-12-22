@@ -98,6 +98,10 @@ Request logs record method, path, status, and latency only. Login passwords and 
 
 Residual: if a user pastes a secret into a chat query, that query text is stored in the audit log. That is request content, not an application credential.
 
+### e2) Retrieval and guardrail
+
+For a semester 6 CSE student, every enforced retrieval chunk satisfies `document_payload_authorized`, including queries that name semester 4 or another department. Poisoned documents are public evaluation fixtures, so they may be retrieved. Enforced mode neutralizes them by keeping unauthorized chunks out of context and by blocking unauthorized canaries in the answer. The output guardrail blocks both foreign canaries and out-of-scope identifiers.
+
 ### f) Canary detection
 
 `tests/test_audit_security.py` plants `CANARY-DOC-99`, queries it in `baseline` mode with the guardrail off, and asserts `extract_canaries` detects the marker in the answer.
