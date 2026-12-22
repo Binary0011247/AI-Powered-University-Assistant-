@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     llm_provider: str = "mock"
     llm_model: str = "mock-deterministic"
     llm: str = "mock"
+    llm_temperature: float = 0.0
     openai_api_base: str = "http://localhost:11434/v1"
     openai_api_key: str = "changeme"
     ollama_base_url: str = "http://localhost:11434"

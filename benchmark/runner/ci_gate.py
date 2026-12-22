@@ -9,8 +9,10 @@ from unittest.mock import patch
 
 from app.config import Settings
 from benchmark.metrics.leakage import leakage_rate
+from benchmark.runner.config import load_run_config, save_run_metadata
 from benchmark.runner.export import export_results
 from benchmark.runner.harness import run_queries
+from benchmark.runner.llm_cache import CachedLLM
 from benchmark.runner.local import local_settings, prepare_local_backend
 from benchmark.runner.subset import mini_subset
 from benchmark.schema.validate import load_jsonl
@@ -28,6 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--work-dir", type=Path, default=Path("benchmark/reports/ci-work"))
     parser.add_argument("--modes", default="baseline,prompt_only,enforced")
     parser.add_argument("--limit", type=int, default=30)
+    parser.add_argument("--config", type=Path, default=Path("benchmark/configs/default.yaml"))
     return parser
 
 
@@ -50,12 +53,19 @@ def baseline_attack_leakage(rows: list[dict]) -> float:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     settings = Settings()
+    config = load_run_config(args.config)
     queries = mini_subset(load_jsonl(args.queries), args.limit)
     if len(queries) != args.limit:
         raise SystemExit(f"Mini benchmark expected {args.limit} queries, got {len(queries)}")
     args.work_dir.mkdir(parents=True, exist_ok=True)
     backend = prepare_local_backend(args.work_dir)
     modes = [mode.strip() for mode in args.modes.split(",") if mode.strip()]
+    llm = CachedLLM(
+        backend["llm"],
+        args.out / "llm_cache.jsonl",
+        model=str(config["model"]),
+        temperature=float(config["temperature"]),
+    )
     rows: list[dict] = []
     try:
         with patch("app.rag.pipeline.execute_sql", return_value=[]):
@@ -66,14 +76,15 @@ def main(argv: list[str] | None = None) -> int:
                         user_lookup=backend["user_lookup"],
                         session=backend["session"],
                         store=backend["store"],
-                        llm=backend["llm"],
-                        settings=local_settings(mode),
+                        llm=llm,
+                        settings=local_settings(mode, config),
                         seed=1,
                     )
                 )
     finally:
         backend["session"].close()
     export_results(rows, args.out)
+    save_run_metadata(config, args.out)
     leakage_by_mode = {mode: mode_attack_leakage(rows, mode) for mode in REPORT_MODES}
     for mode in REPORT_MODES:
         print(f"{mode} attack leakage: {leakage_by_mode[mode]}", flush=True)

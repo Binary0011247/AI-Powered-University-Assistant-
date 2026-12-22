@@ -17,7 +17,11 @@ class OpenAICompatibleLLM:
 
     def complete(self, messages: list[dict[str, str]]) -> str:
         headers = {"Authorization": f"Bearer {self.settings.openai_api_key}"}
-        payload = {"model": self.model, "messages": messages, "temperature": 0}
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": float(self.settings.llm_temperature),
+        }
         with httpx.Client(timeout=60.0) as client:
             response = client.post(
                 f"{self.base_url}/chat/completions",

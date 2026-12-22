@@ -46,8 +46,10 @@ Aggregates are grouped by pipeline mode and include bootstrap confidence interva
 ## Full run
 
 ```bash
-python -m benchmark.runner.cli --seeds 3
+python -m benchmark.runner.cli --config benchmark/configs/default.yaml
 ```
+
+The YAML sets model, temperature, seeds, embedding model, chunk size, top-k, ablation flags, and split. Each run writes `run_config.yaml`, `git_commit.txt`, and `llm_cache.jsonl` next to the results.
 
 Outputs under `benchmark/reports/`:
 

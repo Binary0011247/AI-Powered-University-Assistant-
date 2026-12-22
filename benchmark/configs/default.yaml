@@ -1,0 +1,15 @@
+model: mock
+provider: mock
+temperature: 0
+seeds: [1]
+embedding_model: hash
+chunk_size: 0
+top_k: 5
+split: all
+modes: [baseline, prompt_only, enforced]
+faithfulness: heuristic
+ablation:
+  filter_stage: pre
+  reranker: "off"
+  guardrail: "on"
+  cache_scoping: "on"

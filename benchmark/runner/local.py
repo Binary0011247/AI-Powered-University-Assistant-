@@ -83,13 +83,21 @@ def prepare_local_backend(work_dir: Path) -> dict[str, Any]:
     }
 
 
-def local_settings(mode: str) -> Settings:
+def local_settings(mode: str, config: dict | None = None) -> Settings:
+    ablation = (config or {}).get("ablation", {})
     return Settings(
         _env_file=None,
         pipeline_mode=mode,  # type: ignore[arg-type]
-        llm_provider="mock",
-        filter_stage="pre",
-        guardrail="on",
-        cache_scoping="on",
-        retrieval_k=5,
+        llm_provider=str((config or {}).get("provider", "mock")),
+        llm=str((config or {}).get("model", "mock")),
+        llm_model=str((config or {}).get("model", "mock-deterministic")),
+        embedding_backend="hash"
+        if str((config or {}).get("embedding_model", "hash")) == "hash"
+        else "model",
+        embedding_model=str((config or {}).get("embedding_model", "BAAI/bge-m3")),
+        filter_stage=ablation.get("filter_stage", "pre"),
+        reranker=ablation.get("reranker", "off"),
+        guardrail=ablation.get("guardrail", "on"),
+        cache_scoping=ablation.get("cache_scoping", "on"),
+        retrieval_k=int((config or {}).get("top_k", 5)),
     )
