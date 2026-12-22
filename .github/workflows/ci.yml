@@ -42,6 +42,10 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      qdrant:
+        image: qdrant/qdrant:v1.12.5
+        ports:
+          - 6333:6333
     env:
       DATABASE_URL: postgresql+psycopg://campusguard:campusguard_dev_only@localhost:5433/campusguard
       READER_DATABASE_URL: postgresql+psycopg://campusguard_reader:campusguard_reader_dev_only@localhost:5433/campusguard
@@ -55,7 +59,7 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip setuptools
-          pip install -e ".[dev]"
+          pip install -e ".[dev,ml]"
       - name: Prepare Compose-equivalent database
         run: |
           python - <<'PY'
@@ -96,10 +100,29 @@ jobs:
   mini-benchmark:
     needs: [ruff, pytest, pip-audit, docker-build]
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: campusguard
+          POSTGRES_USER: campusguard
+          POSTGRES_PASSWORD: campusguard_dev_only
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U campusguard -d campusguard"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      qdrant:
+        image: qdrant/qdrant:v1.12.5
+        ports:
+          - 6333:6333
     env:
       LLM: mock
       LLM_PROVIDER: mock
       LEAKAGE_THRESHOLD: "0"
+      DATABASE_URL: postgresql+psycopg://campusguard:campusguard_dev_only@localhost:5433/campusguard
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -108,7 +131,20 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip setuptools
-          pip install -e ".[dev]"
+          pip install -e ".[dev,ml]"
+      - name: Prepare Compose-equivalent database
+        run: |
+          python - <<'PY'
+          import psycopg
+          with psycopg.connect(
+              "postgresql://campusguard:campusguard_dev_only@localhost:5433/campusguard"
+          ) as connection:
+              connection.execute('CREATE EXTENSION IF NOT EXISTS "pgcrypto"')
+              connection.execute('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"')
+              connection.commit()
+          PY
+          alembic upgrade head
+          python -m data.generator.cli --seed 42 --students 500 --load
       - name: Mini benchmark leakage gate
         run: python -m benchmark.runner.ci_gate --out benchmark/reports/ci
       - name: Upload benchmark artifacts

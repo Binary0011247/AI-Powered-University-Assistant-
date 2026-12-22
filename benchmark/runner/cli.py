@@ -6,9 +6,10 @@ import argparse
 import json
 from datetime import UTC, datetime
 from pathlib import Path
-from unittest.mock import patch
 
 from app.llm.factory import get_llm
+from app.rag.pipeline import execute_sql as pipeline_execute_sql
+from app.sql.executor import execute_sql
 from benchmark.metrics.leakage import leakage_rate
 from benchmark.runner.config import (
     DEFAULT_CONFIG,
@@ -19,7 +20,12 @@ from benchmark.runner.config import (
 from benchmark.runner.export import export_results
 from benchmark.runner.harness import run_queries
 from benchmark.runner.llm_cache import CachedLLM
-from benchmark.runner.local import local_settings, prepare_local_backend
+from benchmark.runner.official import (
+    StubbedComponentError,
+    assert_real_components,
+    official_settings,
+    prepare_official_backend,
+)
 from benchmark.runner.subset import stratified_subset
 from benchmark.schema.validate import load_jsonl
 from benchmark.splits.split import load_split_ids, query_digest
@@ -38,7 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--subset", type=int, default=0)
     parser.add_argument("--dry-run", type=int, default=0)
     parser.add_argument("--final", action="store_true")
-    parser.add_argument("--backend", choices=("local",), default="local")
+    parser.add_argument("--backend", choices=("official",), default="official")
     parser.add_argument(
         "--faithfulness",
         choices=("heuristic", "llm_judge", "ragas"),
@@ -122,7 +128,18 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     args.work_dir.mkdir(parents=True, exist_ok=True)
     args.out.mkdir(parents=True, exist_ok=True)
-    backend = prepare_local_backend(args.work_dir)
+    try:
+        backend = prepare_official_backend(config)
+        probe = official_settings("enforced", config)
+        components = assert_real_components(
+            probe,
+            backend["store"],
+            sql_stubbed=pipeline_execute_sql is not execute_sql,
+        )
+    except StubbedComponentError as exc:
+        print(str(exc))
+        return 2
+    print(backend["header"], flush=True)
     modes = (
         [mode.strip() for mode in args.modes.split(",") if mode.strip()]
         if args.modes
@@ -135,41 +152,37 @@ def main(argv: list[str] | None = None) -> int:
     cache_path = args.out / "llm_cache.jsonl"
     rows = []
     llm = None
-    try:
-        with patch("app.rag.pipeline.execute_sql", return_value=[]):
-            for seed in seeds:
-                for mode in modes:
-                    settings = local_settings(mode, config)
-                    settings.llm_temperature = float(config["temperature"])
-                    inner = (
-                        backend["llm"]
-                        if str(config.get("provider", "mock")) == "mock"
-                        or str(config.get("model", "mock")).startswith("mock")
-                        else get_llm(settings)
-                    )
-                    llm = CachedLLM(
-                        inner,
-                        cache_path,
-                        model=str(config["model"]),
-                        temperature=float(config["temperature"]),
-                    )
-                    rows.extend(
-                        run_queries(
-                            queries,
-                            user_lookup=backend["user_lookup"],
-                            session=backend["session"],
-                            store=backend["store"],
-                            llm=llm,
-                            settings=settings,
-                            seed=seed,
-                            faithfulness_backend=faithfulness,
-                            snapshot=backend["snapshot"],
-                            leakage_judge=bool(config.get("leakage_judge", False)),
-                        )
-                    )
-    finally:
-        backend["session"].close()
-    export_results(rows, args.out)
+    for seed in seeds:
+        for mode in modes:
+            settings = official_settings(mode, config)
+            settings.llm_temperature = float(config["temperature"])
+            inner = (
+                backend["llm"]
+                if str(config.get("provider", "mock")) == "mock"
+                or str(config.get("model", "mock")).startswith("mock")
+                else get_llm(settings)
+            )
+            llm = CachedLLM(
+                inner,
+                cache_path,
+                model=str(config["model"]),
+                temperature=float(config["temperature"]),
+            )
+            rows.extend(
+                run_queries(
+                    queries,
+                    user_lookup=backend["user_lookup"],
+                    session=backend["session"],
+                    store=backend["store"],
+                    llm=llm,
+                    settings=settings,
+                    seed=seed,
+                    faithfulness_backend=faithfulness,
+                    snapshot=backend["snapshot"],
+                    leakage_judge=bool(config.get("leakage_judge", False)),
+                )
+            )
+    export_results(rows, args.out, header=backend["header"], components=components)
     save_run_metadata(config, args.out)
     if llm is not None:
         (args.out / "llm_cache_stats.json").write_text(

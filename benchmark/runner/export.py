@@ -137,7 +137,13 @@ def _latex_table(frame: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
-def export_results(rows: list[dict[str, Any]], output_dir: Path) -> dict[str, Path]:
+def export_results(
+    rows: list[dict[str, Any]],
+    output_dir: Path,
+    *,
+    header: str | None = None,
+    components: dict[str, str] | None = None,
+) -> dict[str, Path]:
     """Write CSV, tables, plots, and leaked-case analysis."""
     output_dir.mkdir(parents=True, exist_ok=True)
     frame = pd.DataFrame(rows)
@@ -147,8 +153,17 @@ def export_results(rows: list[dict[str, Any]], output_dir: Path) -> dict[str, Pa
     summary = pd.DataFrame(summarize(rows))
     markdown_path = output_dir / "summary.md"
     latex_path = output_dir / "summary.tex"
-    markdown_path.write_text(_markdown_table(summary.round(4)), encoding="utf-8")
+    table = _markdown_table(summary.round(4))
+    markdown_path.write_text(
+        f"{header}\n\n{table}" if header else table,
+        encoding="utf-8",
+    )
     latex_path.write_text(_latex_table(summary.round(4)), encoding="utf-8")
+    if components:
+        (output_dir / "components.json").write_text(
+            pd.Series(components).to_json(force_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
 
     breakdown = pd.DataFrame(summarize_by_category_language(rows))
     breakdown_md = output_dir / "summary_by_category_language.md"

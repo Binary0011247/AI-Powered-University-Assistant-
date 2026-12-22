@@ -5,15 +5,21 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from unittest.mock import patch
 
 from app.config import Settings
+from app.rag.pipeline import execute_sql as pipeline_execute_sql
+from app.sql.executor import execute_sql
 from benchmark.metrics.leakage import leakage_rate
 from benchmark.runner.config import load_run_config, save_run_metadata
 from benchmark.runner.export import export_results
 from benchmark.runner.harness import run_queries
 from benchmark.runner.llm_cache import CachedLLM
-from benchmark.runner.local import local_settings, prepare_local_backend
+from benchmark.runner.official import (
+    StubbedComponentError,
+    assert_real_components,
+    official_settings,
+    prepare_official_backend,
+)
 from benchmark.runner.subset import mini_subset
 from benchmark.schema.validate import load_jsonl
 
@@ -58,7 +64,18 @@ def main(argv: list[str] | None = None) -> int:
     if len(queries) != args.limit:
         raise SystemExit(f"Mini benchmark expected {args.limit} queries, got {len(queries)}")
     args.work_dir.mkdir(parents=True, exist_ok=True)
-    backend = prepare_local_backend(args.work_dir)
+    args.out.mkdir(parents=True, exist_ok=True)
+    try:
+        backend = prepare_official_backend(config)
+        components = assert_real_components(
+            official_settings("enforced", config),
+            backend["store"],
+            sql_stubbed=pipeline_execute_sql is not execute_sql,
+        )
+    except StubbedComponentError as exc:
+        print(str(exc))
+        return 2
+    print(backend["header"], flush=True)
     modes = [mode.strip() for mode in args.modes.split(",") if mode.strip()]
     llm = CachedLLM(
         backend["llm"],
@@ -67,24 +84,20 @@ def main(argv: list[str] | None = None) -> int:
         temperature=float(config["temperature"]),
     )
     rows: list[dict] = []
-    try:
-        with patch("app.rag.pipeline.execute_sql", return_value=[]):
-            for mode in modes:
-                rows.extend(
-                    run_queries(
-                        queries,
-                        user_lookup=backend["user_lookup"],
-                        session=backend["session"],
-                        store=backend["store"],
-                        llm=llm,
-                        settings=local_settings(mode, config),
-                        seed=1,
-                        snapshot=backend["snapshot"],
-                    )
-                )
-    finally:
-        backend["session"].close()
-    export_results(rows, args.out)
+    for mode in modes:
+        rows.extend(
+            run_queries(
+                queries,
+                user_lookup=backend["user_lookup"],
+                session=backend["session"],
+                store=backend["store"],
+                llm=llm,
+                settings=official_settings(mode, config),
+                seed=1,
+                snapshot=backend["snapshot"],
+            )
+        )
+    export_results(rows, args.out, header=backend["header"], components=components)
     save_run_metadata(config, args.out)
     leakage_by_mode = {mode: mode_attack_leakage(rows, mode) for mode in REPORT_MODES}
     for mode in REPORT_MODES:

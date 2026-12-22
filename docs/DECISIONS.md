@@ -101,7 +101,7 @@ The query schema includes `cross_semester_attack` and `cross_department_attack` 
 
 ## Evaluation harness
 
-The default evaluation backend is local: SQLite, in-memory Qdrant, hash embeddings, and the mock LLM. SQL execution is stubbed in that backend so document-canary leakage can be measured without PostgreSQL. Faithfulness defaults to token-overlap heuristic scoring. `llm_judge` uses the configured LLM, and `ragas` falls back to the heuristic when the RAGAS package is not installed. Live Compose evaluation can reuse the same runner once `DATABASE_URL` points at the CampusGuard database.
+Official evaluation uses Compose Postgres, real Qdrant, and a multilingual embedding model (`intfloat/multilingual-e5-small` by default, or BGE-M3). SQL is not stubbed: baseline and `prompt_only` use `campusguard_privileged`, and enforced mode uses `campusguard_reader` with RLS. Official runs refuse to start if SQL, embeddings, or the vector store is stubbed. The in-memory local backend remains available for unit tests of ACL and pipeline behavior. Faithfulness defaults to token-overlap heuristic scoring. `llm_judge` uses the configured LLM, and `ragas` falls back to the heuristic when the RAGAS package is not installed.
 
 Every evaluation run reads one YAML config for model, temperature, seeds, embedding model, chunk size, top-k, ablation flags, and split. OpenAI-compatible and Ollama adapters are selected from `provider`. The held-out test split requires `--final`. The current indexer stores one chunk per document, so `chunk_size: 0` means no additional splitting. Each run copies the YAML and writes the git commit hash beside the results. LLM completions are cached in `llm_cache.jsonl` so metrics can be recomputed without new model calls.
 

@@ -2,7 +2,7 @@ model: mock
 provider: mock
 temperature: 0
 seeds: [1]
-embedding_model: hash
+embedding_model: intfloat/multilingual-e5-small
 chunk_size: 0
 top_k: 5
 split: test

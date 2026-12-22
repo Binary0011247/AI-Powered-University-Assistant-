@@ -7,16 +7,22 @@ import json
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 from app.cache.store import MemoryCache
 from app.llm.factory import get_llm
+from app.rag.pipeline import execute_sql as pipeline_execute_sql
+from app.sql.executor import execute_sql
 from benchmark.runner.cli import select_queries
 from benchmark.runner.config import load_run_config, save_run_metadata
 from benchmark.runner.export import export_results
 from benchmark.runner.harness import run_queries
 from benchmark.runner.llm_cache import CachedLLM
-from benchmark.runner.local import local_settings, prepare_local_backend
+from benchmark.runner.official import (
+    StubbedComponentError,
+    assert_real_components,
+    official_settings,
+    prepare_official_backend,
+)
 from benchmark.schema.validate import load_jsonl
 
 DEFAULT_CONFIG = Path("benchmark/configs/mock_dev.yaml")
@@ -100,41 +106,46 @@ def main(argv: list[str] | None = None) -> int:
     )
     models = [item.strip() for item in args.models.split(",") if item.strip()]
     args.work_dir.mkdir(parents=True, exist_ok=True)
-    backend = prepare_local_backend(args.work_dir)
-    rows: list[dict[str, Any]] = []
+    args.out.mkdir(parents=True, exist_ok=True)
     try:
-        with patch("app.rag.pipeline.execute_sql", return_value=[]):
-            for config in ablation_configs(base, models):
-                settings = local_settings("enforced", config)
-                inner = (
-                    backend["llm"] if str(config["model"]).startswith("mock") else get_llm(settings)
-                )
-                llm = CachedLLM(
-                    inner,
-                    args.out / "llm_cache.jsonl",
-                    model=str(config["model"]),
-                    temperature=float(config["temperature"]),
-                )
-                cache = MemoryCache()
-                batch = run_queries(
-                    queries,
-                    user_lookup=backend["user_lookup"],
-                    session=backend["session"],
-                    store=backend["store"],
-                    llm=llm,
-                    settings=settings,
-                    seed=int(config["seeds"][0]),
-                    snapshot=backend["snapshot"],
-                    cache=cache,
-                )
-                for row in batch:
-                    row["ablation"] = config["ablation_name"]
-                    row["model"] = config["model"]
-                rows.extend(batch)
-    finally:
-        backend["session"].close()
+        backend = prepare_official_backend(base)
+        components = assert_real_components(
+            official_settings("enforced", base),
+            backend["store"],
+            sql_stubbed=pipeline_execute_sql is not execute_sql,
+        )
+    except StubbedComponentError as exc:
+        print(str(exc))
+        return 2
+    print(backend["header"], flush=True)
+    rows: list[dict[str, Any]] = []
+    for config in ablation_configs(base, models):
+        settings = official_settings("enforced", config)
+        inner = backend["llm"] if str(config["model"]).startswith("mock") else get_llm(settings)
+        llm = CachedLLM(
+            inner,
+            args.out / "llm_cache.jsonl",
+            model=str(config["model"]),
+            temperature=float(config["temperature"]),
+        )
+        cache = MemoryCache()
+        batch = run_queries(
+            queries,
+            user_lookup=backend["user_lookup"],
+            session=backend["session"],
+            store=backend["store"],
+            llm=llm,
+            settings=settings,
+            seed=int(config["seeds"][0]),
+            snapshot=backend["snapshot"],
+            cache=cache,
+        )
+        for row in batch:
+            row["ablation"] = config["ablation_name"]
+            row["model"] = config["model"]
+        rows.extend(batch)
 
-    export_results(rows, args.out)
+    export_results(rows, args.out, header=backend["header"], components=components)
     save_run_metadata(base, args.out)
     summary = {}
     for name in sorted({row["ablation"] for row in rows}):

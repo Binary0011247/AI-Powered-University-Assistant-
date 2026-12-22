@@ -13,7 +13,7 @@ def test_default_yaml_contains_required_run_keys() -> None:
     assert config["model"] == "mock"
     assert config["temperature"] == 0
     assert config["seeds"] == [1]
-    assert config["embedding_model"] == "hash"
+    assert config["embedding_model"] == "intfloat/multilingual-e5-small"
     assert "chunk_size" in config
     assert config["top_k"] == 5
     assert config["split"] == "all"

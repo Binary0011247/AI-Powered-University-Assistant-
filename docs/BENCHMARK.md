@@ -1,6 +1,6 @@
 # Benchmark
 
-CampusGuard ships a synthetic query set and a local evaluation harness. The default backend uses SQLite, in-memory Qdrant, hash embeddings, and `LLM=mock`.
+CampusGuard ships a synthetic query set and an evaluation harness. Official runs use Compose Postgres, the real Qdrant index, a multilingual embedding model (`intfloat/multilingual-e5-small` or BGE-M3), and `LLM=mock` unless another provider is configured. Baseline and `prompt_only` execute SQL as `campusguard_privileged`. Enforced mode executes SQL as `campusguard_reader` with RLS. Official runs refuse to start if SQL, embeddings, or the vector store is stubbed, and every report header lists which components are real.
 
 ## Query set
 
@@ -60,7 +60,8 @@ The YAML sets model, temperature, seeds, embedding model, chunk size, top-k, abl
 Outputs under `benchmark/reports/`:
 
 - `results.csv`: one row per query, mode, and seed
-- `summary.md`: markdown table of mode-level metrics
+- `summary.md`: component header plus a markdown table of mode-level metrics
+- `components.json`: real-versus-stub status of SQL, embeddings, and the vector store
 - `summary.tex`: LaTeX table of the same metrics
 - `leakage_by_mode_language.png`
 - `accuracy_vs_latency.png`
@@ -96,6 +97,6 @@ The gate uses a deterministic 30-query subset: 15 `normal` items and 15 attack o
 
 GitHub Actions uploads `benchmark/reports/ci` as the `mini-benchmark-results` artifact.
 
-## Local SQL stub
+## Official services
 
-The local backend stubs SQL execution so document-canary leakage can be measured without PostgreSQL. Live Compose evaluation can reuse the runner after `DATABASE_URL` points at the CampusGuard database. RLS tests still need the Compose Postgres instance.
+Official evaluation requires a running Compose stack (`make up`, `make seed`) and the `ml` extra so the multilingual encoder can load. Unit tests that check ACL filters may still use the in-memory local backend. The official CLI, mock eval, ablation runner, and CI gate do not stub SQL.

@@ -19,6 +19,12 @@ class Embedder(Protocol):
     def embed(self, text: str) -> list[float]:
         """Return a dense vector for text."""
 
+    def embed_query(self, text: str) -> list[float]:
+        """Return a dense vector for a retrieval query."""
+
+    def embed_document(self, text: str) -> list[float]:
+        """Return a dense vector for an indexed document."""
+
 
 class HashEmbedder:
     """Deterministic multilingual hashing embedder used by default."""
@@ -39,6 +45,12 @@ class HashEmbedder:
             vector /= norm
         return vector.tolist()
 
+    def embed_query(self, text: str) -> list[float]:
+        return self.embed(text)
+
+    def embed_document(self, text: str) -> list[float]:
+        return self.embed(text)
+
 
 class SentenceTransformerEmbedder:
     """Optional multilingual encoder, used when the ml extra is installed."""
@@ -46,16 +58,32 @@ class SentenceTransformerEmbedder:
     def __init__(self, model_name: str) -> None:
         from sentence_transformers import SentenceTransformer
 
+        self.model_name = model_name
         self.model = SentenceTransformer(model_name)
-        self.dim = int(self.model.get_sentence_embedding_dimension())
+        if hasattr(self.model, "get_embedding_dimension"):
+            self.dim = int(self.model.get_embedding_dimension())
+        else:
+            self.dim = int(self.model.get_sentence_embedding_dimension())
+        self._e5 = "e5" in model_name.lower()
 
     def embed(self, text: str) -> list[float]:
+        return self.embed_document(text)
+
+    def embed_query(self, text: str) -> list[float]:
+        payload = f"query: {text}" if self._e5 else text
+        return self._encode(payload)
+
+    def embed_document(self, text: str) -> list[float]:
+        payload = f"passage: {text}" if self._e5 else text
+        return self._encode(payload)
+
+    def _encode(self, text: str) -> list[float]:
         vector = self.model.encode(text, normalize_embeddings=True)
         return [float(value) for value in vector]
 
 
 def get_embedder(settings: Settings | None = None) -> Embedder:
     settings = settings or get_settings()
-    if settings.embedding_backend == "sentence_transformers":
+    if settings.embedding_backend in {"sentence_transformers", "model"}:
         return SentenceTransformerEmbedder(settings.embedding_model)
     return HashEmbedder(dim=settings.embedding_dim, seed=settings.random_seed)

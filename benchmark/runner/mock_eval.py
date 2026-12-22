@@ -175,9 +175,9 @@ def main(argv: list[str] | None = None) -> int:
             "prompt_only results are not meaningful under the mock LLM, "
             "which ignores the access-control instructions in the prompt. "
             "Accuracy is compared on normal queries because attack refusal "
-            "raises overall enforced accuracy. Local evaluation stubs SQL, "
-            "so SQL-canary checks use attack queries whose forbidden markers "
-            "include marks, attendance, fees, or enrollment tokens."
+            "raises overall enforced accuracy. Official evaluation runs SQL "
+            "against Compose Postgres: privileged for baseline and prompt_only, "
+            "campusguard_reader with RLS for enforced."
         ),
         "by_mode_language": table,
         "checks": checks,

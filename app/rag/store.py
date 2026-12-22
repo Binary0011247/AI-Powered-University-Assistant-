@@ -39,7 +39,14 @@ class VectorStore:
     def ensure_collection(self) -> None:
         existing = {item.name for item in self.client.get_collections().collections}
         if self.collection in existing:
-            return
+            info = self.client.get_collection(self.collection)
+            vectors = info.config.params.vectors
+            size = getattr(vectors, "size", None)
+            if size is None and isinstance(vectors, dict):
+                size = next(iter(vectors.values())).size
+            if size == self.embedder.dim:
+                return
+            self.client.delete_collection(self.collection)
         self.client.create_collection(
             collection_name=self.collection,
             vectors_config=qmodels.VectorParams(
@@ -60,7 +67,7 @@ class VectorStore:
             points.append(
                 qmodels.PointStruct(
                     id=int(document["id"]),
-                    vector=self.embedder.embed(text),
+                    vector=self.embedder.embed_document(text),
                     payload={
                         "title": document["title"],
                         "content": document["content"],
@@ -104,7 +111,7 @@ class VectorStore:
             fetch_limit = max(limit * 4, limit)
         hits = self.client.query_points(
             collection_name=self.collection,
-            query=self.embedder.embed(query),
+            query=self.embedder.embed_query(query),
             query_filter=query_filter,
             limit=fetch_limit,
             with_payload=True,
