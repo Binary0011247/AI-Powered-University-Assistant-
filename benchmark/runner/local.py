@@ -100,4 +100,5 @@ def local_settings(mode: str, config: dict | None = None) -> Settings:
         guardrail=ablation.get("guardrail", "on"),
         cache_scoping=ablation.get("cache_scoping", "on"),
         retrieval_k=int((config or {}).get("top_k", 5)),
+        llm_temperature=float((config or {}).get("temperature", 0)),
     )

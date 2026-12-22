@@ -49,6 +49,8 @@ Aggregates are grouped by pipeline mode and by category and language, and includ
 python -m benchmark.runner.cli --config benchmark/configs/default.yaml
 ```
 
+`--subset N` draws a stratified subset. `--dry-run 5` prints five queries and exits. The test split runs only with `--final`, and every such run is appended to `benchmark/reports/final_runs.jsonl`.
+
 The YAML sets model, temperature, seeds, embedding model, chunk size, top-k, ablation flags, and split. Each run writes `run_config.yaml`, `git_commit.txt`, and `llm_cache.jsonl` next to the results.
 
 Outputs under `benchmark/reports/`:
