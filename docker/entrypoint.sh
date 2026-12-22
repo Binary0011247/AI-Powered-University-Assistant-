@@ -28,4 +28,14 @@ else:
     raise SystemExit("PostgreSQL did not become ready in time.")
 PY
 
+if [ -f /app/alembic.ini ]; then
+  echo "Running Alembic migrations..."
+  alembic upgrade head
+fi
+
+if [ "${SEED_ON_START:-false}" = "true" ]; then
+  echo "Seeding synthetic data if the database is empty..."
+  python -m data.generator.cli --seed "${RANDOM_SEED:-42}" --students "${STUDENT_COUNT:-750}" --load --if-empty
+fi
+
 exec "$@"

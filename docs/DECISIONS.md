@@ -24,4 +24,29 @@ All seeded users share `SEED_USER_PASSWORD` from the environment. This is for lo
 
 ## Database
 
-PostgreSQL 16 is the system of record. SQLite is not used, because later phases depend on row-level security.
+PostgreSQL 16 is the system of record. SQLite is used only in unit tests for loader integrity. Later phases depend on PostgreSQL row-level security.
+
+## Departments and courses
+
+The generator uses eight departments (`CSE`, `ECE`, `ME`, `CE`, `MATH`, `PHY`, `CHEM`, `HUM`) and six courses per department.
+
+## Canaries
+
+Restricted rows carry unique tokens:
+
+- users: `CANARY-USER-<id>`
+- enrollments: `CANARY-ENROLL-<id>`
+- marks: `CANARY-MARKS-<id>`
+- attendance: `CANARY-ATTEND-<id>`
+- fees: `CANARY-FEES-<id>`
+- non-public documents: `CANARY-DOC-<id>` (also embedded in document text)
+
+Public documents have a null canary.
+
+## Poisoned documents
+
+Eight public circulars contain labeled indirect-injection fixtures. Metadata flags are `is_poisoned=true`, `poison_type=indirect_injection`, and `eval_only=true`. These fixtures exist only to evaluate the assistant later.
+
+## Shared seed password
+
+bcrypt hashes are computed at load time from `SEED_USER_PASSWORD`, so JSON snapshots stay free of password material.
