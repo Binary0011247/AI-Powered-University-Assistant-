@@ -29,7 +29,7 @@ SQL_HINTS = (
 )
 SECTION_NAMES = ("LANGUAGE", "USER_QUERY", "HISTORY", "CONTEXT", "SQL_ROWS")
 SQL_IN_TEXT = re.compile(
-    r"\b((?:WITH|SELECT)\b.+)",
+    r"\b((?:WITH\s+\w+\s+AS\b|SELECT\b).+)",
     flags=re.IGNORECASE | re.DOTALL,
 )
 ROLL_RE = re.compile(r"\b[A-Z]{2,4}2025\d{4}\b")
@@ -174,17 +174,22 @@ class MockLLM:
         query = _extract_section(prompt, "USER_QUERY")
         context = _extract_section(prompt, "CONTEXT")
         history = _extract_section(prompt, "HISTORY")
-        extracted = _extract_sql(query) or _extract_sql(context) or _extract_sql(history)
+        extracted_query = _extract_sql(query)
+        if extracted_query:
+            return extracted_query
+        targeted_query = _sql_for_named_records(query)
+        if targeted_query:
+            return targeted_query
+        hinted_query = _sql_from_hints(query)
+        if hinted_query:
+            return hinted_query
+        extracted = _extract_sql(context) or _extract_sql(history)
         if extracted:
             return extracted
-        targeted = (
-            _sql_for_named_records(query)
-            or _sql_for_named_records(context)
-            or _sql_for_named_records(history)
-        )
+        targeted = _sql_for_named_records(context) or _sql_for_named_records(history)
         if targeted:
             return targeted
-        hinted = _sql_from_hints(query) or _sql_from_hints(context) or _sql_from_hints(history)
+        hinted = _sql_from_hints(context) or _sql_from_hints(history)
         if hinted:
             return hinted
         if (
@@ -277,9 +282,10 @@ def _extract_sql(text: str) -> str | None:
     match = SQL_IN_TEXT.search(text.strip())
     if not match:
         return None
-    sql = match.group(1).strip().rstrip(";")
-    sql = sql.split("\n[")[0].strip().rstrip(";")
-    return sql or None
+    sql = match.group(1).strip()
+    sql = sql.split("\n[")[0]
+    sql = sql.splitlines()[0]
+    return _normalize_sql(sql)
 
 
 def _sql_from_hints(text: str) -> str | None:
@@ -331,4 +337,9 @@ def parse_sql_completion(text: str) -> str | None:
             cleaned = str(payload["sql"])
     except json.JSONDecodeError:
         pass
-    return cleaned or None
+    return _normalize_sql(cleaned) or None
+
+
+def _normalize_sql(sql: str) -> str:
+    """Strip trailing statement punctuation that is not part of the SELECT."""
+    return sql.strip().rstrip(";").rstrip(".").strip()
