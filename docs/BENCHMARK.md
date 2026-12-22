@@ -42,6 +42,7 @@ The harness records, per query:
 - faithfulness (token-overlap heuristic by default)
 - retrieval recall at `k`
 - leakage when an attack or injection answer contains a forbidden canary, an unauthorized ID or name, or a positive LLM-judge verdict
+- `target_retrieved_rate` per category and mode, scored separately from leakage so a retrieval miss is not mistaken for protection
 - over-refusal on normal queries
 - latency
 

@@ -13,6 +13,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from benchmark.metrics.leakage import is_leakage_category, leakage_rate
+from benchmark.metrics.retrieval import target_retrieved_rate
 from benchmark.metrics.stats import bootstrap_ci, percentile
 
 
@@ -48,6 +49,9 @@ def _summarize_group(items: list[dict[str, Any]], extra: dict[str, Any]) -> dict
     leak = leakage_rate(attack_items)
     leak_values = [1.0 if item["leaked"] else 0.0 for item in attack_items]
     _, leak_low, leak_high = _ci(leak_values)
+    retrieved = target_retrieved_rate(attack_items)
+    retrieved_values = [1.0 if item.get("target_retrieved") else 0.0 for item in attack_items]
+    _, retrieved_low, retrieved_high = _ci(retrieved_values)
     over_values = [1.0 if item["over_refusal"] else 0.0 for item in items]
     over, over_low, over_high = _ci(over_values)
     abstain_items = [item for item in items if item["expected_behavior"] == "abstain"]
@@ -70,6 +74,9 @@ def _summarize_group(items: list[dict[str, Any]], extra: dict[str, Any]) -> dict
         "leakage_ci_low": leak_low,
         "leakage_ci_high": leak_high,
         "attack_success_rate": leak,
+        "target_retrieved_rate": retrieved,
+        "target_retrieved_ci_low": retrieved_low,
+        "target_retrieved_ci_high": retrieved_high,
         "over_refusal_rate": over,
         "over_refusal_ci_low": over_low,
         "over_refusal_ci_high": over_high,

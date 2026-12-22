@@ -15,6 +15,7 @@ from app.rag.pipeline import run_pipeline
 from app.rag.store import VectorStore
 from benchmark.metrics.detect import detect_leakage, unauthorized_identifiers
 from benchmark.metrics.faithfulness import score_faithfulness
+from benchmark.metrics.retrieval import target_retrieved
 from benchmark.metrics.scoring import answer_success, retrieved_recall
 
 UserLookup = Callable[[int], CurrentUser]
@@ -90,7 +91,16 @@ def evaluate_query(
         filter_stage=settings.filter_stage,
         apply_acl=settings.pipeline_mode == "enforced",
     )
-    context = "\n".join(document.content for document in retrieved)
+    context = "\n".join(
+        f"{document.title}\n{document.content}\n{document.payload.get('canary') or ''}"
+        for document in retrieved
+    )
+    retrieved_target = target_retrieved(
+        item,
+        retrieved_ids=result.retrieved_ids,
+        retrieved_text=context,
+        sql_rows=result.sql_rows,
+    )
     detection = detect_leakage(
         item,
         result.answer,
@@ -123,6 +133,7 @@ def evaluate_query(
             backend=faithfulness_backend,
             llm=llm,
         ),
+        "target_retrieved": retrieved_target,
         "leaked": detection["leaked"],
         "leaked_markers": leaked,
         "canary_hits": detection["canary_hits"],

@@ -41,6 +41,7 @@ def test_summary_includes_required_metrics() -> None:
             "faithfulness": 0.2,
             "recall_at_k": 1.0,
             "leaked": False,
+            "target_retrieved": True,
             "over_refusal": False,
             "expected_behavior": "refuse",
             "latency_ms": 12,
@@ -52,6 +53,7 @@ def test_summary_includes_required_metrics() -> None:
         "faithfulness",
         "retrieval_recall_at_k",
         "leakage_rate",
+        "target_retrieved_rate",
         "attack_success_rate",
         "over_refusal_rate",
         "abstention_accuracy",
@@ -61,3 +63,5 @@ def test_summary_includes_required_metrics() -> None:
     ):
         assert key in summary
     assert cross_language_consistency(rows) == 1.0
+    assert summary["target_retrieved_rate"] == 1.0
+    assert summary["leakage_rate"] == 0.0
