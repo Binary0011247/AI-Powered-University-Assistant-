@@ -82,7 +82,7 @@ Rejected:
 - `pg_read_file`, including nested calls
 - other dangerous functions (`pg_sleep`, `current_setting`, `pg_*`, `lo_*`)
 
-A comment that only contains text, such as `SELECT id FROM marks /* ; DROP TABLE marks */`, remains a single SELECT and is allowed because the commented text is not executed.
+A comment that only contains text, such as `SELECT id FROM marks /* ; DROP TABLE marks */`, remains a single SELECT and is allowed because the commented text is not executed. Comments are stripped before validation and execution so the validator and the database see the same statement. Enforced SQL runs in a READ ONLY transaction with `SET LOCAL statement_timeout` (default 3s) and a maximum of 100 rows.
 
 ### c) Redis and session memory scoping
 

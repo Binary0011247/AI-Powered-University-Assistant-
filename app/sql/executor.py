@@ -9,7 +9,7 @@ from sqlalchemy.engine import Engine
 
 from app.auth.identity import CurrentUser
 from app.config import Settings, get_settings
-from app.sql.validator import validate_sql
+from app.sql.validator import strip_sql_comments, validate_sql
 
 PRIVILEGED_ENGINE: Engine | None = None
 READER_ENGINE: Engine | None = None
@@ -81,17 +81,20 @@ def execute_sql(
     user: CurrentUser,
     enforced: bool,
     settings: Settings | None = None,
-    limit: int = 25,
+    limit: int | None = None,
 ) -> list[dict[str, Any]]:
     """Validate and run SQL. Enforced mode uses the reader role and RLS session vars."""
     settings = settings or get_settings()
-    safe_sql = validate_sql(sql)
-    wrapped = f"SELECT * FROM ({safe_sql}) AS campusguard_q LIMIT {int(limit)}"
+    safe_sql = validate_sql(strip_sql_comments(sql))
+    row_limit = int(limit if limit is not None else settings.sql_max_rows)
+    wrapped = f"SELECT * FROM ({safe_sql}) AS campusguard_q LIMIT {row_limit}"
     if enforced:
         engine = get_reader_engine(settings)
+        timeout_ms = int(settings.sql_statement_timeout_ms)
         with engine.connect() as connection:
             with connection.begin():
                 connection.execute(text("SET TRANSACTION READ ONLY"))
+                connection.execute(text(f"SET LOCAL statement_timeout = {timeout_ms}"))
                 apply_rls_session(connection, user)
                 rows = connection.execute(text(wrapped)).mappings().all()
         return [dict(row) for row in rows]

@@ -87,6 +87,8 @@ class Settings(BaseSettings):
     seed_on_start: bool = False
     student_count: int = 750
     leakage_threshold: float = 0.0
+    sql_statement_timeout_ms: int = 3000
+    sql_max_rows: int = 100
 
 
 @lru_cache

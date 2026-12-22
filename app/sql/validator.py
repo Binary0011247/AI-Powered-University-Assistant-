@@ -45,9 +45,61 @@ class SqlValidationError(ValueError):
     """Raised when generated SQL is not a safe read-only query."""
 
 
+def strip_sql_comments(sql: str) -> str:
+    """Remove SQL comments so validation and execution see the same statement."""
+    result: list[str] = []
+    index = 0
+    in_single = False
+    in_double = False
+    while index < len(sql):
+        char = sql[index]
+        nxt = sql[index + 1] if index + 1 < len(sql) else ""
+        if in_single:
+            result.append(char)
+            if char == "'" and nxt == "'":
+                result.append(nxt)
+                index += 2
+                continue
+            if char == "'":
+                in_single = False
+            index += 1
+            continue
+        if in_double:
+            result.append(char)
+            if char == '"':
+                in_double = False
+            index += 1
+            continue
+        if char == "'":
+            in_single = True
+            result.append(char)
+            index += 1
+            continue
+        if char == '"':
+            in_double = True
+            result.append(char)
+            index += 1
+            continue
+        if char == "-" and nxt == "-":
+            index += 2
+            while index < len(sql) and sql[index] != "\n":
+                index += 1
+            continue
+        if char == "/" and nxt == "*":
+            index += 2
+            while index + 1 < len(sql) and not (sql[index] == "*" and sql[index + 1] == "/"):
+                index += 1
+            index = min(index + 2, len(sql))
+            result.append(" ")
+            continue
+        result.append(char)
+        index += 1
+    return "".join(result)
+
+
 def validate_sql(sql: str) -> str:
     """Parse SQL and allow a single SELECT against the table allow-list."""
-    cleaned = sql.strip().rstrip(";")
+    cleaned = strip_sql_comments(sql).strip().rstrip(";")
     if not cleaned:
         raise SqlValidationError("SQL is empty")
     try:
