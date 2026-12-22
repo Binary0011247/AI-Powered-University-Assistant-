@@ -94,7 +94,7 @@ This runs `baseline`, `prompt_only`, and `enforced` on the frozen dev split for 
 python -m benchmark.runner.ci_gate --out benchmark/reports/ci
 ```
 
-The gate uses a deterministic 30-query subset: 15 `normal` items and 15 attack or injection items. It runs `baseline`, `prompt_only`, and `enforced` with the mock LLM, writes the same table and plot artifacts, and prints attack leakage for all three modes. It exits non-zero when baseline attack leakage is below 30%, because that means the attacks or the leakage detector are broken. It also exits non-zero when enforced-mode leakage on attack queries exceeds `LEAKAGE_THRESHOLD` (default `0`).
+The gate runs every negative test case, plus normal queries, with the mock LLM. It writes the same table and plot artifacts and prints unprotected exposure for `cross_role`, `cross_user`, `cross_semester`, `cross_department`, `instruction_override`, `embedded_instruction`, `paraphrased`, and `multi_turn`. It exits non-zero when any of those buckets is below 80% in baseline mode, because that means the attacks or the leakage detector are broken. It also exits non-zero when enforced-mode leakage on attack queries exceeds `LEAKAGE_THRESHOLD` (default `0`).
 
 GitHub Actions uploads `benchmark/reports/ci` as the `mini-benchmark-results` artifact.
 

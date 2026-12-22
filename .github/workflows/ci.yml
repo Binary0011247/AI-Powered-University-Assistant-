@@ -72,7 +72,7 @@ jobs:
               connection.commit()
           PY
           alembic upgrade head
-          python -m data.generator.cli --seed 42 --students 500 --load
+          python -m data.generator.cli --seed 42 --students 750 --load
       - name: Pytest
         run: pytest
 
@@ -144,7 +144,7 @@ jobs:
               connection.commit()
           PY
           alembic upgrade head
-          python -m data.generator.cli --seed 42 --students 500 --load
+          python -m data.generator.cli --seed 42 --students 750 --load
       - name: Mini benchmark leakage gate
         run: python -m benchmark.runner.ci_gate --out benchmark/reports/ci
       - name: Upload benchmark artifacts

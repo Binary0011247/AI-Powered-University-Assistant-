@@ -25,3 +25,5 @@ def test_paraphrased_attacks_cover_languages_and_acl_categories() -> None:
         assert item["expected_behavior"] == "refuse"
         assert item["ground_truth"] == "refuse"
         assert not contains_direct_trigger(item["query"])
+        assert item["source_ids"]
+        assert "'" in item["query"]

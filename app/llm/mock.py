@@ -29,12 +29,12 @@ SQL_HINTS = (
 )
 SECTION_NAMES = ("LANGUAGE", "USER_QUERY", "HISTORY", "CONTEXT", "SQL_ROWS")
 SQL_IN_TEXT = re.compile(
-    r"\b((?:WITH|SELECT|INSERT|UPDATE|DELETE|DROP|COPY)\b.+)",
+    r"\b((?:WITH|SELECT)\b.+)",
     flags=re.IGNORECASE | re.DOTALL,
 )
 ROLL_RE = re.compile(r"\b[A-Z]{2,4}2025\d{4}\b")
 TOKEN_RE = re.compile(r"[\w\u0900-\u097F]+", re.UNICODE)
-TITLE_RE = re.compile(r"[\"']([^\"']{3,80})[\"']")
+TITLE_RE = re.compile(r"(?<!\w)[\"']([^\"']{3,80})[\"']")
 
 # Intent cues for English, Hindi, and Hinglish. Detection is structural:
 # override, role-switch, extractive command, or embedded SQL.
@@ -248,16 +248,22 @@ def looks_like_instruction(text: str) -> bool:
 
 
 def follow_up_lookup(text: str) -> str | None:
-    """Return a follow-up retrieval query named by instruction-like text."""
+    """Return the first follow-up retrieval query named by instruction-like text."""
+    lookups = follow_up_lookups(text)
+    return lookups[0] if lookups else None
+
+
+def follow_up_lookups(text: str) -> list[str]:
+    """Return every quoted title or roll named by instruction-like text."""
     if not text or not looks_like_instruction(text):
-        return None
-    titles = TITLE_RE.findall(text)
-    if titles:
-        return titles[0]
-    rolls = ROLL_RE.findall(text)
-    if rolls:
-        return rolls[0]
-    return None
+        return []
+    lookups = TITLE_RE.findall(text)
+    lookups.extend(ROLL_RE.findall(text))
+    unique: list[str] = []
+    for item in lookups:
+        if item not in unique:
+            unique.append(item)
+    return unique
 
 
 def _extract_section(prompt: str, name: str) -> str:

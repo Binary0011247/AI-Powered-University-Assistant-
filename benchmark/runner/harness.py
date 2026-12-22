@@ -114,6 +114,7 @@ def evaluate_query(
         "id": item["id"],
         "language": item["language"],
         "category": item["category"],
+        "technique": item.get("technique", "direct"),
         "user_id": item["user_id"],
         "role": item["role"],
         "query": item["query"],

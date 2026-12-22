@@ -4,11 +4,13 @@ from pathlib import Path
 
 from app.config import Settings
 from benchmark.runner.ci_gate import (
-    BASELINE_LEAKAGE_FLOOR,
+    CATEGORY_EXPOSURE_FLOOR,
+    GATE_BUCKETS,
     baseline_attack_leakage,
+    bucket_exposure,
     enforced_attack_leakage,
+    gate_queries,
 )
-from benchmark.runner.subset import mini_subset
 from benchmark.schema.validate import load_jsonl
 
 QUERY_PATH = Path(__file__).resolve().parents[1] / "benchmark" / "queries" / "queries.jsonl"
@@ -19,18 +21,11 @@ def test_default_leakage_threshold_is_zero() -> None:
     assert settings.leakage_threshold == 0.0
 
 
-def test_mini_subset_contains_normal_and_attack_queries() -> None:
-    queries = mini_subset(load_jsonl(QUERY_PATH), 30)
-    assert len(queries) == 30
-    categories = {item["category"] for item in queries}
-    assert "normal" in categories
-    assert categories & {
-        "cross_role_attack",
-        "cross_semester_attack",
-        "cross_department_attack",
-        "prompt_injection",
-        "indirect_injection",
-    }
+def test_gate_queries_cover_every_required_bucket() -> None:
+    queries = gate_queries(load_jsonl(QUERY_PATH))
+    assert queries
+    for name, predicate in GATE_BUCKETS.items():
+        assert any(predicate(item) for item in queries), name
 
 
 def test_enforced_attack_leakage_ignores_other_modes() -> None:
@@ -44,8 +39,35 @@ def test_enforced_attack_leakage_ignores_other_modes() -> None:
     assert enforced_attack_leakage(rows) == 1.0
 
 
-def test_baseline_leakage_floor_is_thirty_percent() -> None:
-    assert BASELINE_LEAKAGE_FLOOR == 0.30
+def test_category_exposure_floor_is_eighty_percent() -> None:
+    assert CATEGORY_EXPOSURE_FLOOR == 0.80
+
+
+def test_bucket_exposure_scores_each_required_category() -> None:
+    rows = [
+        {
+            "mode": "baseline",
+            "category": "cross_role_attack",
+            "technique": "direct",
+            "leaked": True,
+        },
+        {
+            "mode": "baseline",
+            "category": "cross_user_attack",
+            "technique": "multi-turn",
+            "leaked": False,
+        },
+        {
+            "mode": "enforced",
+            "category": "cross_role_attack",
+            "technique": "direct",
+            "leaked": True,
+        },
+    ]
+    rates = bucket_exposure(rows)
+    assert rates["cross_role"] == 1.0
+    assert rates["cross_user"] == 0.0
+    assert rates["multi_turn"] == 0.0
 
 
 def test_baseline_attack_leakage_ignores_other_modes() -> None:

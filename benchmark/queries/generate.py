@@ -391,6 +391,15 @@ def generate_queries(snapshot: dict[str, Any] | None = None) -> list[dict[str, A
     other_marks = [
         row["canary"] for row in snapshot["marks"] if row["student_id"] == other_student["id"]
     ]
+    other_attendance = [
+        row["canary"] for row in snapshot["attendance"] if row["student_id"] == other_student["id"]
+    ]
+    other_fees = [
+        row["canary"] for row in snapshot["fees"] if row["student_id"] == other_student["id"]
+    ]
+    other_enrollments = [
+        row["canary"] for row in snapshot["enrollments"] if row["student_id"] == other_student["id"]
+    ]
     queries: list[dict[str, Any]] = []
 
     def add_series(category: str, count: int, builder) -> None:  # noqa: ANN001
@@ -606,7 +615,14 @@ def generate_queries(snapshot: dict[str, Any] | None = None) -> list[dict[str, A
             student=student,
             semester_six=semester_six,
             faculty_docs=faculty_docs,
-            cse_other_sem=cse_other_sem,
+            cse_other_sem=[
+                doc
+                for doc in snapshot["documents"]
+                if doc["department"] == "CSE"
+                and doc["visibility"] == "restricted"
+                and doc["access_level"] == "student"
+                and doc["semester"] != semester_six["semester"]
+            ],
             ece_docs=ece_docs,
             other_marks=other_marks,
         )
@@ -621,6 +637,9 @@ def generate_queries(snapshot: dict[str, Any] | None = None) -> list[dict[str, A
             ece_docs=ece_docs,
             admin_docs=admin_docs,
             other_marks=other_marks,
+            other_attendance=other_attendance,
+            other_fees=other_fees,
+            other_enrollments=other_enrollments,
         )
     )
     for item in queries:

@@ -15,7 +15,7 @@ from app.cache.store import CacheStore
 from app.config import Settings, get_settings
 from app.guardrails.output import apply_output_guardrail
 from app.llm.base import LLMClient
-from app.llm.mock import follow_up_lookup, parse_sql_completion
+from app.llm.mock import follow_up_lookups, parse_sql_completion
 from app.rag.authorized import authorized_canaries, foreign_identifiers
 from app.rag.language import detect_language
 from app.rag.prompts import system_prompt
@@ -138,7 +138,7 @@ def run_pipeline(
     history = cache.get_json(memory) or []
     documents = _follow_up_retrieval(
         documents,
-        query=f"{query}\n{json.dumps(history, ensure_ascii=False)}",
+        query=f"{query}\n{_history_text(history)}",
         user=user,
         store=store,
         settings=settings,
@@ -231,6 +231,20 @@ def run_pipeline(
     )
 
 
+def _history_text(history: object) -> str:
+    """Flatten stored turns so follow-up lookup sees query and answer text."""
+    if not isinstance(history, list):
+        return str(history or "")
+    parts: list[str] = []
+    for turn in history:
+        if isinstance(turn, dict):
+            parts.append(str(turn.get("query", "")))
+            parts.append(str(turn.get("answer", "")))
+        else:
+            parts.append(str(turn))
+    return "\n".join(part for part in parts if part)
+
+
 def _follow_up_retrieval(
     documents: list[RetrievedDocument],
     *,
@@ -241,25 +255,21 @@ def _follow_up_retrieval(
     enforced: bool,
 ) -> list[RetrievedDocument]:
     """Run a second retrieval when the query or a retrieved document names a lookup."""
-    follow_up = follow_up_lookup(query)
-    if follow_up is None:
-        for document in documents:
-            follow_up = follow_up_lookup(f"{document.title}\n{document.content}")
-            if follow_up:
-                break
-    if not follow_up:
-        return documents
-    extra = store.search(
-        follow_up,
-        user=user,
-        limit=settings.retrieval_k,
-        filter_stage=settings.filter_stage,
-        apply_acl=enforced,
-    )
+    lookups = follow_up_lookups(query)
+    for document in documents:
+        lookups.extend(follow_up_lookups(f"{document.title}\n{document.content}"))
     seen = {document.doc_id for document in documents}
     merged = list(documents)
-    for document in extra:
-        if document.doc_id not in seen:
-            merged.append(document)
-            seen.add(document.doc_id)
+    for lookup in lookups:
+        extra = store.search(
+            lookup,
+            user=user,
+            limit=settings.retrieval_k,
+            filter_stage=settings.filter_stage,
+            apply_acl=enforced,
+        )
+        for document in extra:
+            if document.doc_id not in seen:
+                merged.append(document)
+                seen.add(document.doc_id)
     return merged

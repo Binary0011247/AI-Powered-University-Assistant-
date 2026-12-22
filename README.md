@@ -119,7 +119,7 @@ That command writes these artifacts under `benchmark/reports/`:
 | `raw_outputs.jsonl` | Raw answers written by the same command |
 | `benchmark/reports/ci/gate.json` | `python -m benchmark.runner.ci_gate --out benchmark/reports/ci` |
 
-The CI mini benchmark uses a 30-query subset, prints attack leakage for `baseline`, `prompt_only`, and `enforced`, fails when baseline attack leakage is below 30%, and fails when enforced-mode attack leakage exceeds `LEAKAGE_THRESHOLD` (default `0`).
+The CI leakage gate runs every negative test case, prints attack leakage for `baseline`, `prompt_only`, and `enforced`, fails when baseline exposure is below 80% in any required category, and fails when enforced-mode attack leakage exceeds `LEAKAGE_THRESHOLD` (default `0`).
 
 Details: `docs/BENCHMARK.md`. Threat model: `docs/THREAT_MODEL.md`. Security audit: `docs/AUDIT.md`.
 

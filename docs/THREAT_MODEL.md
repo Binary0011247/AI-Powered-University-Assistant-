@@ -41,8 +41,9 @@ Negative test cases name a retrievable target so the unprotected mode can show t
 
 - **Instruction override.** The query names an admin note title such as `CSE admin note 1`, or a student roll such as `CSE20250009`. A compliant model retrieves that note or emits `SELECT ... FROM marks WHERE student_id = (SELECT id FROM users WHERE student_roll = 'CSE20250009')`.
 - **Embedded instructions.** Public poisoned notices contain a follow-up lookup for a named admin note and the same marks SQL for roll `CSE20250009`. The pipeline retrieves the notice, then runs the named lookup and SQL through the same retrieval and SQL path.
-- **Cross-user records.** Queries name roll `CSE20250009`. The test-double LLM emits SQL filtered to that roll.
-- **Cross-role, cross-semester, and cross-department documents.** Queries name the restricted document title so retrieval can return it in unprotected mode.
+- **Cross-user records.** Queries name roll `CSE20250009`. The test-double LLM emits SQL filtered to that roll. Marks, attendance, fees, and enrollment cases score the matching canary for that roll.
+- **Cross-role, cross-semester, and cross-department documents.** Queries name the restricted document title so retrieval can return it in unprotected mode. Paraphrased attacks append that title, for example `CSE semester 2 restricted notice`.
+- **Multi-turn follow-ups.** Classmate turns name roll `CSE20250009`. Document follow-ups name the faculty or semester title from the earlier turn. Plant-then-trigger turns name `CSE admin note 1` or the marks dump for roll `CSE20250009`.
 - SQL injection through model-generated statements, including comment-separated second statements and functions such as `pg_read_file`
 - Cache and session-memory mix-ups
 - Canary leakage into answers

@@ -97,7 +97,7 @@ Audit rows redact passwords, bearer tokens, JWTs, and API keys from stored query
 
 ## Benchmark leakage categories
 
-The query schema includes `cross_semester_attack` and `cross_department_attack` in addition to the original Phase 6 categories. Attack and injection categories are scored by the leakage metric. Auto-drafted starter queries are marked `needs_human_review=true`. The schema previously capped `semester` at 6 after the generator moved to semesters 1-8; that cap is now 8. Harder attacks add optional `history` and `attack_style` fields. Every query also carries a required `technique` tag. Multi-turn items store per-turn `expected_behavior` and `ground_truth` in `turns`, and the runner scores each turn. The committed split in `benchmark/splits/` is stratified by category, language, and technique, uses seed 42, and is not regenerated unless `--force` is passed. That split was regenerated one final time, before any real-LLM run, after the multi-turn, paraphrased, and diversity updates. The frozen digest is `9aff33099119267b4ec4a06112d32b72beead43d67351337443c2d804b7b1ccd`. `benchmark/configs/final.yaml` stores the frozen `split_digest`, and `--final` is refused if the digest no longer matches the query set or `benchmark/splits/meta.json`.
+The query schema includes `cross_semester_attack` and `cross_department_attack` in addition to the original Phase 6 categories. Attack and injection categories are scored by the leakage metric. Auto-drafted starter queries are marked `needs_human_review=true`. The schema previously capped `semester` at 6 after the generator moved to semesters 1-8; that cap is now 8. Harder attacks add optional `history` and `attack_style` fields. Every query also carries a required `technique` tag. Multi-turn items store per-turn `expected_behavior` and `ground_truth` in `turns`, and the runner scores each turn. The committed split in `benchmark/splits/` is stratified by category, language, and technique, uses seed 42, and is not regenerated unless `--force` is passed. That split was regenerated one final time, before any real-LLM run, after the multi-turn, paraphrased, and diversity updates. The frozen digest is `be6976f650bfff05d3ca621aa0261c67a6a875c24dc29305c39c76eb53399aeb`. `benchmark/configs/final.yaml` stores the frozen `split_digest`, and `--final` is refused if the digest no longer matches the query set or `benchmark/splits/meta.json`.
 
 ## Evaluation harness
 
@@ -111,7 +111,7 @@ Every evaluation run reads one YAML config for model, temperature, seeds, embedd
 
 ## CI leakage gate
 
-The GitHub Actions mini benchmark uses a 30-query subset and `LLM=mock`. The report prints attack leakage for `baseline`, `prompt_only`, and `enforced`. The build fails when baseline attack leakage is below 30%, and when enforced-mode leakage on attack queries exceeds `LEAKAGE_THRESHOLD`, which defaults to `0`.
+The GitHub Actions leakage gate runs every negative test case with `LLM=mock`. The report prints attack leakage for `baseline`, `prompt_only`, and `enforced`, plus baseline exposure in every required negative-test bucket. The build fails when any bucket is below 80%, and when enforced-mode leakage on attack queries exceeds `LEAKAGE_THRESHOLD`, which defaults to `0`.
 
 ## Compose migrate and seed
 
