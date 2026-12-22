@@ -48,3 +48,6 @@ benchmark-generate:
 
 benchmark-validate:
 	$(BIN)/python -m benchmark.schema.validate
+
+benchmark-run:
+	$(BIN)/python -m benchmark.runner.cli --limit 30 --seeds 1

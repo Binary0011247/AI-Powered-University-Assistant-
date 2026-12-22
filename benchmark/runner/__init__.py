@@ -1,1 +1,6 @@
-"""Benchmark runner. Implemented in Phase 7."""
+"""Benchmark runner."""
+
+from benchmark.runner.cli import main
+from benchmark.runner.harness import run_queries
+
+__all__ = ["main", "run_queries"]

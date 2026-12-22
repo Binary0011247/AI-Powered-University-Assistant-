@@ -46,6 +46,8 @@ ml = [
 
 [project.scripts]
 campusguard-generate = "data.generator.cli:main"
+campusguard-benchmark = "benchmark.runner.cli:main"
+campusguard-validate-queries = "benchmark.schema.validate:main"
 
 [tool.setuptools.packages.find]
 include = ["app*", "data*", "benchmark*"]

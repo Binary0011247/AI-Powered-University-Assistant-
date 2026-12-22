@@ -12,7 +12,7 @@ This repository is being built in phases. Phase 1 added scaffolding; Phase 2 add
 - [x] Phase 4: three pipeline modes
 - [x] Phase 5: API
 - [x] Phase 6: benchmark query set
-- [ ] Phase 7: evaluation harness
+- [x] Phase 7: evaluation harness
 - [ ] Phase 8: tests
 - [ ] Phase 9: CI/CD
 - [ ] Phase 10: docs and release
@@ -77,6 +77,14 @@ python -m benchmark.schema.validate
 ```
 
 The starter set in `benchmark/queries/queries.jsonl` has 270 auto-drafted items across English, Hindi, and Hinglish. Every item is marked `needs_human_review=true`.
+
+## Evaluation
+
+```bash
+python -m benchmark.runner.cli --limit 30 --seeds 1 --modes enforced
+```
+
+The harness writes `results.csv`, markdown and LaTeX summaries, leakage and accuracy plots, raw outputs, and a failure-analysis file under `benchmark/reports/`.
 
 ## License
 

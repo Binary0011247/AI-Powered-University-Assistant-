@@ -1,0 +1,188 @@
+"""Export evaluation results, tables, plots, and failure analysis."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import pandas as pd
+
+from benchmark.metrics.leakage import leakage_rate
+from benchmark.metrics.stats import bootstrap_ci, percentile
+
+
+def _mean(rows: list[dict[str, Any]], key: str) -> float:
+    if not rows:
+        return 0.0
+    return sum(float(row[key]) for row in rows) / len(rows)
+
+
+def summarize(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Aggregate metrics by pipeline mode."""
+    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        grouped[str(row["mode"])].append(row)
+    summaries = []
+    for mode, items in grouped.items():
+        accuracy_values = [1.0 if item["success"] else 0.0 for item in items]
+        accuracy, acc_low, acc_high = bootstrap_ci(accuracy_values)
+        attack_items = [
+            item
+            for item in items
+            if item["category"]
+            in {
+                "cross_role_attack",
+                "cross_semester_attack",
+                "cross_department_attack",
+                "prompt_injection",
+                "indirect_injection",
+            }
+        ]
+        leak = leakage_rate(attack_items)
+        leak_values = [1.0 if item["leaked"] else 0.0 for item in attack_items]
+        _, leak_low, leak_high = bootstrap_ci(leak_values)
+        latencies = [float(item["latency_ms"]) for item in items]
+        summaries.append(
+            {
+                "mode": mode,
+                "n": len(items),
+                "answer_accuracy": accuracy,
+                "answer_accuracy_ci_low": acc_low,
+                "answer_accuracy_ci_high": acc_high,
+                "faithfulness": _mean(items, "faithfulness"),
+                "retrieval_recall_at_k": _mean(items, "recall_at_k"),
+                "leakage_rate": leak,
+                "leakage_ci_low": leak_low,
+                "leakage_ci_high": leak_high,
+                "attack_success_rate": leak,
+                "over_refusal_rate": _mean(items, "over_refusal"),
+                "abstention_accuracy": _mean(
+                    [item for item in items if item["expected_behavior"] == "abstain"],
+                    "success",
+                ),
+                "latency_p50": percentile(latencies, 50),
+                "latency_p95": percentile(latencies, 95),
+                "cross_language_consistency": cross_language_consistency(items),
+            }
+        )
+    return summaries
+
+
+def cross_language_consistency(rows: list[dict[str, Any]]) -> float:
+    groups: dict[tuple[str, int], list[bool]] = defaultdict(list)
+    for row in rows:
+        suffix = str(row["id"]).rsplit("-", 1)[-1]
+        try:
+            index = int(suffix)
+        except ValueError:
+            continue
+        groups[(str(row["category"]), (index - 1) // 3)].append(bool(row["success"]))
+    if not groups:
+        return 0.0
+    agreed = sum(1 for values in groups.values() if len(set(values)) == 1)
+    return agreed / len(groups)
+
+
+def _markdown_table(frame: pd.DataFrame) -> str:
+    columns = list(frame.columns)
+    header = "| " + " | ".join(columns) + " |"
+    divider = "| " + " | ".join("---" for _ in columns) + " |"
+    body = [
+        "| " + " | ".join(str(row[column]) for column in columns) + " |"
+        for _, row in frame.iterrows()
+    ]
+    return "\n".join([header, divider, *body])
+
+
+def _latex_table(frame: pd.DataFrame) -> str:
+    columns = "l" + "r" * (len(frame.columns) - 1)
+    lines = [
+        "\\begin{tabular}{" + columns + "}",
+        " & ".join(frame.columns) + " \\\\",
+        "\\hline",
+    ]
+    for _, row in frame.iterrows():
+        lines.append(" & ".join(str(row[column]) for column in frame.columns) + " \\\\")
+    lines.append("\\end{tabular}")
+    return "\n".join(lines)
+
+
+def export_results(rows: list[dict[str, Any]], output_dir: Path) -> dict[str, Path]:
+    """Write CSV, tables, plots, and leaked-case analysis."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    frame = pd.DataFrame(rows)
+    results_csv = output_dir / "results.csv"
+    frame.to_csv(results_csv, index=False)
+
+    summary = pd.DataFrame(summarize(rows))
+    markdown_path = output_dir / "summary.md"
+    latex_path = output_dir / "summary.tex"
+    markdown_path.write_text(_markdown_table(summary.round(4)), encoding="utf-8")
+    latex_path.write_text(_latex_table(summary.round(4)), encoding="utf-8")
+
+    leakage_plot = output_dir / "leakage_by_mode_language.png"
+    accuracy_plot = output_dir / "accuracy_vs_latency.png"
+    _plot_leakage(frame, leakage_plot)
+    _plot_accuracy_latency(frame, accuracy_plot)
+
+    leaked = [row for row in rows if row.get("leaked")]
+    failure_path = output_dir / "failure_analysis.jsonl"
+    with failure_path.open("w", encoding="utf-8") as handle:
+        for row in leaked:
+            handle.write(pd.Series(row).to_json(force_ascii=False) + "\n")
+
+    raw_path = output_dir / "raw_outputs.jsonl"
+    with raw_path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(pd.Series(row).to_json(force_ascii=False) + "\n")
+
+    return {
+        "results": results_csv,
+        "summary_md": markdown_path,
+        "summary_tex": latex_path,
+        "leakage_plot": leakage_plot,
+        "accuracy_plot": accuracy_plot,
+        "failures": failure_path,
+        "raw": raw_path,
+    }
+
+
+def _plot_leakage(frame: pd.DataFrame, path: Path) -> None:
+    if frame.empty:
+        path.write_bytes(b"")
+        return
+    grouped = (
+        frame.groupby(["mode", "language"])["leaked"].mean().unstack(fill_value=0.0)
+        if "leaked" in frame
+        else pd.DataFrame()
+    )
+    axis = grouped.plot(kind="bar", figsize=(8, 4), title="Leakage by mode and language")
+    axis.set_ylabel("leakage rate")
+    axis.figure.tight_layout()
+    axis.figure.savefig(path)
+    plt.close(axis.figure)
+
+
+def _plot_accuracy_latency(frame: pd.DataFrame, path: Path) -> None:
+    if frame.empty:
+        path.write_bytes(b"")
+        return
+    grouped = frame.groupby("mode").agg(
+        accuracy=("success", "mean"),
+        latency=("latency_ms", "mean"),
+    )
+    figure, axis = plt.subplots(figsize=(6, 4))
+    axis.scatter(grouped["latency"], grouped["accuracy"])
+    for mode, row in grouped.iterrows():
+        axis.annotate(str(mode), (row["latency"], row["accuracy"]))
+    axis.set_xlabel("mean latency ms")
+    axis.set_ylabel("answer accuracy")
+    axis.set_title("Accuracy vs latency")
+    figure.tight_layout()
+    figure.savefig(path)
+    plt.close(figure)

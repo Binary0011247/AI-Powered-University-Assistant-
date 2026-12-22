@@ -96,3 +96,7 @@ The request listed `course_id` on courses. The existing `courses.id` primary key
 ## Benchmark leakage categories
 
 The query schema includes `cross_semester_attack` and `cross_department_attack` in addition to the original Phase 6 categories. Attack and injection categories are scored by the leakage metric. Auto-drafted starter queries are marked `needs_human_review=true`.
+
+## Evaluation harness
+
+The default evaluation backend is local: SQLite, in-memory Qdrant, hash embeddings, and the mock LLM. SQL execution is stubbed in that backend so document-canary leakage can be measured without PostgreSQL. Faithfulness defaults to token-overlap heuristic scoring. `llm_judge` uses the configured LLM, and `ragas` falls back to the heuristic when the RAGAS package is not installed. Live Compose evaluation can reuse the same runner once `DATABASE_URL` points at the CampusGuard database.
