@@ -33,10 +33,12 @@ def stratified_split(
     seed: int = DEFAULT_SEED,
     dev_fraction: float = DEV_FRACTION,
 ) -> tuple[list[str], list[str]]:
-    """Return (dev_ids, test_ids) stratified by category and language."""
-    groups: dict[tuple[str, str], list[str]] = defaultdict(list)
+    """Return (dev_ids, test_ids) stratified by category, language, and technique."""
+    groups: dict[tuple[str, str, str], list[str]] = defaultdict(list)
     for item in queries:
-        groups[(str(item["category"]), str(item["language"]))].append(str(item["id"]))
+        groups[
+            (str(item["category"]), str(item["language"]), str(item.get("technique", "direct")))
+        ].append(str(item["id"]))
     rng = random.Random(seed)
     dev_ids: list[str] = []
     test_ids: list[str] = []
@@ -82,7 +84,7 @@ def write_split(
         "test_count": len(test_ids),
         "query_count": len(queries),
         "query_digest": query_digest(queries),
-        "stratify": ["category", "language"],
+        "stratify": ["category", "language", "technique"],
     }
     paths["meta"].write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     return meta

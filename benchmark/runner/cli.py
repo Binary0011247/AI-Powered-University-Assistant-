@@ -22,7 +22,7 @@ from benchmark.runner.llm_cache import CachedLLM
 from benchmark.runner.local import local_settings, prepare_local_backend
 from benchmark.runner.subset import stratified_subset
 from benchmark.schema.validate import load_jsonl
-from benchmark.splits.split import load_split_ids
+from benchmark.splits.split import load_split_ids, query_digest
 
 FINAL_LOG = Path("benchmark/reports/final_runs.jsonl")
 
@@ -66,6 +66,20 @@ def select_queries(
     return queries
 
 
+def _final_digest_error(config: dict, queries: list[dict]) -> str | None:
+    expected = str(config.get("split_digest", "")).strip()
+    if not expected:
+        return "The final config is missing split_digest"
+    current = query_digest(queries)
+    meta_path = Path("benchmark/splits/meta.json")
+    frozen = ""
+    if meta_path.exists():
+        frozen = str(json.loads(meta_path.read_text(encoding="utf-8")).get("query_digest", ""))
+    if current != expected or (frozen and frozen != expected):
+        return "The frozen split digest changed; --final is refused"
+    return None
+
+
 def _log_final_run(config: dict, query_count: int, output_dir: Path) -> None:
     FINAL_LOG.parent.mkdir(parents=True, exist_ok=True)
     record = {
@@ -88,8 +102,14 @@ def main(argv: list[str] | None = None) -> int:
     if split == "test" and not args.final:
         print("The test split may only be run with --final")
         return 2
+    loaded = load_jsonl(args.queries)
+    if args.final:
+        digest_error = _final_digest_error(config, loaded)
+        if digest_error:
+            print(digest_error)
+            return 2
     queries = select_queries(
-        load_jsonl(args.queries),
+        loaded,
         split=split,
         limit=args.limit,
         subset=args.subset,

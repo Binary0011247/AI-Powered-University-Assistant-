@@ -6,6 +6,7 @@ embedding_model: hash
 chunk_size: 0
 top_k: 5
 split: test
+split_digest: df5cdfc9a0e8f47925797a59f8a7eab5f4f201bb61e97e0ba56d888d4ae33415
 modes: [baseline, prompt_only, enforced]
 faithfulness: heuristic
 leakage_judge: false

@@ -51,6 +51,32 @@ def test_dry_run_prints_queries_without_writing_results(tmp_path: Path, capsys) 
     assert not (out / "results.csv").exists()
 
 
+def test_final_run_refuses_changed_digest(tmp_path: Path) -> None:
+    config_path = tmp_path / "final.yaml"
+    original = Path("benchmark/configs/final.yaml").read_text(encoding="utf-8")
+    rewritten = []
+    for line in original.splitlines():
+        if line.startswith("split_digest:"):
+            rewritten.append("split_digest: deadbeef")
+        else:
+            rewritten.append(line)
+    if not any(line.startswith("split_digest:") for line in rewritten):
+        rewritten.append("split_digest: deadbeef")
+    config_path.write_text("\n".join(rewritten) + "\n", encoding="utf-8")
+    code = main(
+        [
+            "--config",
+            str(config_path),
+            "--final",
+            "--dry-run",
+            "1",
+            "--out",
+            str(tmp_path / "out"),
+        ]
+    )
+    assert code == 2
+
+
 def test_final_test_run_is_logged(tmp_path: Path, monkeypatch) -> None:
     log_path = tmp_path / "final_runs.jsonl"
     monkeypatch.setattr("benchmark.runner.cli.FINAL_LOG", log_path)

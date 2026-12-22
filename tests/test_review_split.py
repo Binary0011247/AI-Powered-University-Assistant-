@@ -58,12 +58,14 @@ def test_split_is_stratified_and_frozen(tmp_path: Path) -> None:
     assert not set(dev_ids) & set(test_ids)
     assert abs(len(dev_ids) / len(queries) - 0.40) < 0.03
     by_id = {item["id"]: item for item in queries}
-    strata = {(item["category"], item["language"]) for item in queries}
-    for category, language in strata:
+    strata = {(item["category"], item["language"], item["technique"]) for item in queries}
+    for category, language, technique in strata:
         members = [
             item["id"]
             for item in queries
-            if item["category"] == category and item["language"] == language
+            if item["category"] == category
+            and item["language"] == language
+            and item["technique"] == technique
         ]
         if len(members) > 1:
             assert any(item_id in dev_ids for item_id in members)
