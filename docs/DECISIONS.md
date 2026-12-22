@@ -93,6 +93,8 @@ The request listed `course_id` on courses. The existing `courses.id` primary key
 
 `RATE_LIMIT_PER_MINUTE` defaults to 60. The limiter is an in-process sliding window keyed by bearer token suffix or client IP. `/health` is exempt so Compose health checks are not throttled. API errors use `{error, detail}`. `/admin/audit` is admin-only and reads identity from the verified token.
 
+Audit rows redact passwords, bearer tokens, JWTs, and API keys from stored query text and `response_preview`. `AUDIT_PREVIEW_MAX_CHARS` defaults to 500. `AUDIT_RETENTION_DAYS` defaults to 30; a value of 0 keeps rows indefinitely. The audit role is granted `DELETE` on `audit_logs` so retention can run on write.
+
 ## Benchmark leakage categories
 
 The query schema includes `cross_semester_attack` and `cross_department_attack` in addition to the original Phase 6 categories. Attack and injection categories are scored by the leakage metric. Auto-drafted starter queries are marked `needs_human_review=true`.

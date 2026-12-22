@@ -89,6 +89,8 @@ class Settings(BaseSettings):
     leakage_threshold: float = 0.0
     sql_statement_timeout_ms: int = 3000
     sql_max_rows: int = 100
+    audit_preview_max_chars: int = 500
+    audit_retention_days: int = 30
 
 
 @lru_cache

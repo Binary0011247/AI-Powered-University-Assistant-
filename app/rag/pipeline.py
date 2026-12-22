@@ -104,6 +104,7 @@ def run_pipeline(
             decision="cache_hit",
             latency_ms=latency_ms,
             response_preview=cached,
+            settings=settings,
         )
         return PipelineResult(
             answer=cached,
@@ -201,6 +202,7 @@ def run_pipeline(
         decision=decision,
         latency_ms=latency_ms,
         response_preview=answer,
+        settings=settings,
     )
     return PipelineResult(
         answer=answer,

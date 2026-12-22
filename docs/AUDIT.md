@@ -16,7 +16,7 @@ After FORCE RLS and table-by-table coverage: **111 passed, 0 skipped**. `make te
 
 After role separation: **114 passed, 0 skipped**. `make test-rls` then ran **29 passed, 0 skipped**.
 
-After SQL safety limits: **119 passed, 0 skipped**. After retrieval and guardrail audit tests: **122 passed, 0 skipped**. After reseeding for semesters 1-8: **123 passed, 0 skipped**. `make test-rls` remained **29 passed, 0 skipped**.
+After SQL safety limits: **119 passed, 0 skipped**. After retrieval and guardrail audit tests: **122 passed, 0 skipped**. After reseeding for semesters 1-8: **123 passed, 0 skipped**. After audit log hygiene: **126 passed, 0 skipped**. `make test-rls` remained **29 passed, 0 skipped**.
 
 ## Clean clone and Compose
 
@@ -98,7 +98,7 @@ Login and chat schemas use `extra="forbid"`. Role, `user_id`, and semester are n
 
 Request logs record method, path, status, and latency only. Login passwords and bearer tokens are not written to logs. Audit rows store user, role, mode, query, retrieved IDs, SQL, decision, latency, and a response preview. Tests assert the seed password and JWT do not appear in captured logs or `/admin/audit`.
 
-Residual: if a user pastes a secret into a chat query, that query text is stored in the audit log. That is request content, not an application credential.
+Stored query text and `response_preview` are passed through secret redaction before insert. Passwords, bearer tokens, JWTs, and API keys are replaced with `[REDACTED]`. Preview length is capped by `AUDIT_PREVIEW_MAX_CHARS` (default 500). Rows older than `AUDIT_RETENTION_DAYS` (default 30) are deleted on the next audit write. `tests/test_audit_hygiene.py` covers redaction, the preview cap, and retention.
 
 ### e2) Retrieval and guardrail
 
@@ -133,6 +133,7 @@ Each of the 64 courses has enrolled students and two documents for its semester.
 - Compose Postgres is published on host port 5433. `make test-rls` runs RLS tests in the API container.
 - Every allow-listed table now has FORCE ROW LEVEL SECURITY and a fail-closed reader policy.
 - `make reset` recreates Compose volumes and reseeds mixed semesters 1-8. Student semester is assigned independently of department so every course has students.
+- Audit writes redact secrets from query text and response previews, cap preview length, and enforce a configurable retention period.
 
 ## Residual items for human review
 
