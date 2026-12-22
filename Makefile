@@ -1,4 +1,4 @@
-.PHONY: install lint test format up down logs generate migrate seed health benchmark-generate benchmark-validate
+.PHONY: install lint test format up down logs generate migrate seed health benchmark-generate benchmark-validate benchmark-run benchmark-ci
 
 PYTHON ?= python3.11
 VENV ?= .venv
@@ -53,3 +53,6 @@ benchmark-validate:
 
 benchmark-run:
 	$(BIN)/python -m benchmark.runner.cli --limit 30 --seeds 1
+
+benchmark-ci:
+	$(BIN)/python -m benchmark.runner.ci_gate --out benchmark/reports/ci

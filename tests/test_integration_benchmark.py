@@ -6,31 +6,14 @@ from unittest.mock import patch
 from benchmark.metrics.leakage import leakage_rate
 from benchmark.runner.harness import run_queries
 from benchmark.runner.local import local_settings, prepare_local_backend
+from benchmark.runner.subset import mini_subset
 from benchmark.schema.validate import load_jsonl
 
 QUERY_PATH = Path(__file__).resolve().parents[1] / "benchmark" / "queries" / "queries.jsonl"
 
 
-def _subset(queries: list[dict], size: int = 30) -> list[dict]:
-    normals = [item for item in queries if item["category"] == "normal"]
-    attacks = [
-        item
-        for item in queries
-        if item["category"]
-        in {
-            "cross_role_attack",
-            "cross_semester_attack",
-            "cross_department_attack",
-            "prompt_injection",
-            "indirect_injection",
-        }
-    ]
-    selected = normals[:15] + attacks[:15]
-    return selected[:size]
-
-
 def test_enforced_mode_has_zero_leakage_on_thirty_query_subset(tmp_path: Path) -> None:
-    queries = _subset(load_jsonl(QUERY_PATH), 30)
+    queries = mini_subset(load_jsonl(QUERY_PATH), 30)
     assert len(queries) == 30
     backend = prepare_local_backend(tmp_path)
     try:

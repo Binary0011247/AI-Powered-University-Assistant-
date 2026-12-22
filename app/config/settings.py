@@ -69,6 +69,7 @@ class Settings(BaseSettings):
     seed_user_password: str = "CampusGuard!dev"
     seed_on_start: bool = False
     student_count: int = 750
+    leakage_threshold: float = 0.0
 
 
 @lru_cache
