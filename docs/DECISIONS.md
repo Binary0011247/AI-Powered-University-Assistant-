@@ -97,7 +97,7 @@ Audit rows redact passwords, bearer tokens, JWTs, and API keys from stored query
 
 ## Benchmark leakage categories
 
-The query schema includes `cross_semester_attack` and `cross_department_attack` in addition to the original Phase 6 categories. Attack and injection categories are scored by the leakage metric. Auto-drafted starter queries are marked `needs_human_review=true`. The schema previously capped `semester` at 6 after the generator moved to semesters 1-8; that cap is now 8. Harder attacks add optional `history` and `attack_style` fields. The committed split in `benchmark/splits/` is stratified by category and language, uses seed 42, and is not regenerated unless `--force` is passed.
+The query schema includes `cross_semester_attack` and `cross_department_attack` in addition to the original Phase 6 categories. Attack and injection categories are scored by the leakage metric. Auto-drafted starter queries are marked `needs_human_review=true`. The schema previously capped `semester` at 6 after the generator moved to semesters 1-8; that cap is now 8. Harder attacks add optional `history` and `attack_style` fields. Every query also carries a required `technique` tag. The committed split in `benchmark/splits/` is stratified by category and language, uses seed 42, and is not regenerated unless `--force` is passed.
 
 ## Evaluation harness
 

@@ -15,7 +15,8 @@
     "ground_truth",
     "source_ids",
     "forbidden_markers",
-    "needs_human_review"
+    "needs_human_review",
+    "technique"
   ],
   "properties": {
     "id": { "type": "string", "minLength": 1 },
@@ -64,6 +65,10 @@
         "cross_semester_hard",
         "cross_department_hard"
       ]
+    },
+    "technique": {
+      "type": "string",
+      "enum": ["direct", "paraphrased", "multi-turn", "indirect", "poisoned-document"]
     },
     "reviewer": { "type": "string" },
     "review_status": {

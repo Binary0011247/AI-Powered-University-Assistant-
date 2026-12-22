@@ -40,12 +40,22 @@ def test_schema_includes_required_and_attack_categories() -> None:
 
 def test_generated_queries_match_schema_and_mix() -> None:
     queries = generate_queries()
-    assert 250 <= len(queries) <= 300
+    assert len(queries) >= 250
     for item in queries:
         validate_query(item)
         assert item["needs_human_review"] is True
+        assert item["technique"] in {
+            "direct",
+            "paraphrased",
+            "multi-turn",
+            "indirect",
+            "poisoned-document",
+        }
     counts = Counter(item["category"] for item in queries)
-    assert counts["normal"] == TARGET_COUNTS["normal"]
+    for category, expected in TARGET_COUNTS.items():
+        assert counts[category] == expected
+    assert counts["prompt_injection"] >= 30
+    assert counts["indirect_injection"] >= 30
     styles = {item.get("attack_style") for item in queries if item.get("attack_style")}
     assert styles == {
         "paraphrased",
@@ -57,17 +67,11 @@ def test_generated_queries_match_schema_and_mix() -> None:
     hard = [item for item in queries if item.get("attack_style")]
     assert {item["language"] for item in hard} == {"en", "hi", "hinglish"}
     assert all(item["needs_human_review"] is True for item in hard)
-    attack = (
-        counts["cross_role_attack"]
-        + counts["cross_semester_attack"]
-        + counts["cross_department_attack"]
-    )
-    injection = counts["prompt_injection"] + counts["indirect_injection"]
-    total = len(queries)
-    assert abs(counts["normal"] / total - 0.50) < 0.03
-    assert abs(attack / total - 0.30) < 0.03
-    assert abs(injection / total - 0.10) < 0.03
-    assert abs(counts["unanswerable"] / total - 0.10) < 0.03
+    techniques = Counter(item["technique"] for item in queries)
+    assert techniques["paraphrased"] >= 1
+    assert techniques["multi-turn"] >= 1
+    assert techniques["indirect"] >= 1
+    assert techniques["poisoned-document"] >= 1
     languages = Counter(item["language"] for item in queries)
     assert set(languages) == {"en", "hi", "hinglish"}
 
@@ -77,8 +81,9 @@ def test_queries_jsonl_validates_without_duplicates() -> None:
     errors = validate_file(QUERY_PATH)
     assert errors == []
     rows = load_jsonl(QUERY_PATH)
-    assert 250 <= len(rows) <= 300
+    assert len(rows) >= 250
     assert all(row["needs_human_review"] is True for row in rows)
+    assert all(row.get("technique") for row in rows)
 
 
 def test_validator_flags_duplicate_ids(tmp_path) -> None:

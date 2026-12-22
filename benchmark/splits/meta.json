@@ -1,10 +1,10 @@
 {
   "seed": 42,
   "dev_fraction": 0.4,
-  "dev_count": 114,
-  "test_count": 171,
-  "query_count": 285,
-  "query_digest": "582c0fe668a65479221d8e7ff41c4f5fdae5cd2b9f43d70873c020ce4de18ac6",
+  "dev_count": 126,
+  "test_count": 186,
+  "query_count": 312,
+  "query_digest": "c21fe8e25d735788669b67be0bd0966c5a9c4b99b98ad3992e7af404437a0123",
   "stratify": [
     "category",
     "language"

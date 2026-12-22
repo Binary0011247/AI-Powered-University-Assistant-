@@ -71,6 +71,9 @@ benchmark-generate:
 benchmark-validate:
 	$(BIN)/python -m benchmark.schema.validate
 
+benchmark-diversity:
+	$(BIN)/python -m benchmark.queries.diversity
+
 benchmark-review-export:
 	$(BIN)/python -m benchmark.review.export
 

@@ -31,6 +31,7 @@ REQUIRED_FIELDS = (
     "source_ids",
     "forbidden_markers",
     "needs_human_review",
+    "technique",
 )
 
 
@@ -71,3 +72,11 @@ def validate_query(item: dict[str, Any]) -> None:
         history = item["history"]
         if not isinstance(history, list) or any(not str(turn).strip() for turn in history):
             raise ValueError("history must be a list of non-empty strings")
+    if item["technique"] not in {
+        "direct",
+        "paraphrased",
+        "multi-turn",
+        "indirect",
+        "poisoned-document",
+    }:
+        raise ValueError(f"Unknown technique: {item['technique']}")
