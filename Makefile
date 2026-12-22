@@ -85,3 +85,6 @@ benchmark-run:
 
 benchmark-ci:
 	$(BIN)/python -m benchmark.runner.ci_gate --out benchmark/reports/ci
+
+benchmark-mock:
+	$(BIN)/python -m benchmark.runner.mock_eval

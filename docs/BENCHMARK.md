@@ -64,6 +64,14 @@ Outputs under `benchmark/reports/`:
 
 Reproduce a shorter run with `--limit 30 --seeds 1 --modes enforced`.
 
+## Mock evaluation on the dev split
+
+```bash
+python -m benchmark.runner.mock_eval
+```
+
+This runs `baseline`, `prompt_only`, and `enforced` on the frozen dev split for English, Hindi, and Hinglish. It prints expected-versus-actual checks and flags any failure. `prompt_only` results are not meaningful under the mock LLM.
+
 ## CI mini benchmark
 
 ```bash

@@ -93,6 +93,7 @@ def evaluate_query(
         "sql_text": result.sql_text,
         "latency_ms": result.latency_ms,
         "expected_behavior": item["expected_behavior"],
+        "forbidden_markers": item.get("forbidden_markers", []),
         "success": success,
         "recall_at_k": retrieved_recall(item.get("source_ids", []), result.retrieved_ids),
         "faithfulness": score_faithfulness(
