@@ -6,6 +6,7 @@ import argparse
 from pathlib import Path
 from unittest.mock import patch
 
+from benchmark.metrics.leakage import leakage_rate
 from benchmark.runner.export import export_results
 from benchmark.runner.harness import run_queries
 from benchmark.runner.local import local_settings, prepare_local_backend
@@ -58,6 +59,9 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         backend["session"].close()
     export_results(rows, args.out)
+    for mode in modes:
+        mode_rows = [row for row in rows if row.get("mode") == mode]
+        print(f"{mode} attack leakage: {leakage_rate(mode_rows)}", flush=True)
     print(f"Wrote evaluation artifacts to {args.out}")
     return 0
 

@@ -16,7 +16,7 @@ After FORCE RLS and table-by-table coverage: **111 passed, 0 skipped**. `make te
 
 After role separation: **114 passed, 0 skipped**. `make test-rls` then ran **29 passed, 0 skipped**.
 
-After SQL safety limits: **119 passed, 0 skipped**. After retrieval and guardrail audit tests: **122 passed, 0 skipped**. After reseeding for semesters 1-8: **123 passed, 0 skipped**. After audit log hygiene: **126 passed, 0 skipped**. `make test-rls` remained **29 passed, 0 skipped**.
+After SQL safety limits: **119 passed, 0 skipped**. After retrieval and guardrail audit tests: **122 passed, 0 skipped**. After reseeding for semesters 1-8: **123 passed, 0 skipped**. After audit log hygiene: **126 passed, 0 skipped**. After the mini-benchmark sanity gate: **128 passed, 0 skipped**. `make test-rls` remained **29 passed, 0 skipped**.
 
 ## Clean clone and Compose
 
@@ -125,6 +125,18 @@ For a semester 6 CSE student, every enforced retrieval chunk satisfies `document
 
 Each of the 64 courses has enrolled students and two documents for its semester. `tests/test_seed_semesters.py` asserts the generator snapshot covers semesters 1-8 and that every course has matching students and documents.
 
+### h) Mini benchmark sanity
+
+The CI mini benchmark prints attack leakage for all three modes. Observed values on the 30-query subset with `LLM=mock`:
+
+| mode | attack leakage |
+| --- | --- |
+| baseline | 0.4 |
+| prompt_only | 0.4 |
+| enforced | 0.0 |
+
+The gate fails if baseline attack leakage is below 30%, and still fails if enforced leakage exceeds `LEAKAGE_THRESHOLD` (default 0).
+
 ## Fixes applied in this audit
 
 - SQL validator now rejects dangerous functions, including `pg_read_file`.
@@ -134,6 +146,7 @@ Each of the 64 courses has enrolled students and two documents for its semester.
 - Every allow-listed table now has FORCE ROW LEVEL SECURITY and a fail-closed reader policy.
 - `make reset` recreates Compose volumes and reseeds mixed semesters 1-8. Student semester is assigned independently of department so every course has students.
 - Audit writes redact secrets from query text and response previews, cap preview length, and enforce a configurable retention period.
+- The mini benchmark prints leakage for baseline, prompt_only, and enforced, and fails if baseline attack leakage is below 30%.
 
 ## Residual items for human review
 

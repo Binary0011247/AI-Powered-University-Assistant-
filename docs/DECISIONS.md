@@ -109,7 +109,7 @@ The default evaluation backend is local: SQLite, in-memory Qdrant, hash embeddin
 
 ## CI leakage gate
 
-The GitHub Actions mini benchmark uses a 30-query subset and `LLM=mock`. The build fails when enforced-mode leakage on attack queries exceeds `LEAKAGE_THRESHOLD`, which defaults to `0`.
+The GitHub Actions mini benchmark uses a 30-query subset and `LLM=mock`. The report prints attack leakage for `baseline`, `prompt_only`, and `enforced`. The build fails when baseline attack leakage is below 30%, and when enforced-mode leakage on attack queries exceeds `LEAKAGE_THRESHOLD`, which defaults to `0`.
 
 ## Compose migrate and seed
 

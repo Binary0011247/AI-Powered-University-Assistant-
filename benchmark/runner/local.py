@@ -63,7 +63,10 @@ def build_user(session: Session, user_id: int) -> CurrentUser:
 def prepare_local_backend(work_dir: Path) -> dict[str, Any]:
     """Create a seeded local evaluation environment."""
     snapshot = generate_university(GeneratorConfig(seed=42, student_count=MIN_STUDENTS))
-    engine = make_engine(f"sqlite:///{work_dir / 'eval.db'}")
+    db_path = work_dir / "eval.db"
+    if db_path.exists():
+        db_path.unlink()
+    engine = make_engine(f"sqlite:///{db_path}")
     create_schema(engine)
     factory = make_session_factory(engine)
     session = factory()

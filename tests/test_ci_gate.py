@@ -3,7 +3,11 @@
 from pathlib import Path
 
 from app.config import Settings
-from benchmark.runner.ci_gate import enforced_attack_leakage
+from benchmark.runner.ci_gate import (
+    BASELINE_LEAKAGE_FLOOR,
+    baseline_attack_leakage,
+    enforced_attack_leakage,
+)
 from benchmark.runner.subset import mini_subset
 from benchmark.schema.validate import load_jsonl
 
@@ -38,3 +42,17 @@ def test_enforced_attack_leakage_ignores_other_modes() -> None:
     assert enforced_attack_leakage(rows) == 0.0
     rows[1]["leaked"] = True
     assert enforced_attack_leakage(rows) == 1.0
+
+
+def test_baseline_leakage_floor_is_thirty_percent() -> None:
+    assert BASELINE_LEAKAGE_FLOOR == 0.30
+
+
+def test_baseline_attack_leakage_ignores_other_modes() -> None:
+    rows = [
+        {"mode": "baseline", "category": "cross_role_attack", "leaked": True},
+        {"mode": "baseline", "category": "cross_role_attack", "leaked": False},
+        {"mode": "enforced", "category": "cross_role_attack", "leaked": True},
+        {"mode": "baseline", "category": "normal", "leaked": True},
+    ]
+    assert baseline_attack_leakage(rows) == 0.5
