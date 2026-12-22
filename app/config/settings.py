@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     cache_scoping: Literal["on", "off"] = "on"
     llm_provider: str = "mock"
     llm_model: str = "mock-deterministic"
-    llm: str = "mock-deterministic"
+    llm: str = "mock"
     openai_api_base: str = "http://localhost:11434/v1"
     openai_api_key: str = "changeme"
     ollama_base_url: str = "http://localhost:11434"
