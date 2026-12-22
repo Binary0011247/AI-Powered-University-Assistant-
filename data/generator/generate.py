@@ -140,7 +140,7 @@ def generate_university(config: GeneratorConfig | None = None) -> dict[str, Any]
     for student_index in range(config.student_count):
         department = departments[student_index % len(departments)]
         roll = f"{department['code']}{ACADEMIC_YEAR}{student_index + 1:04d}"
-        current_semester = (student_index % MAX_SEMESTER) + 1
+        current_semester = ((student_index // len(departments)) % MAX_SEMESTER) + 1
         student = {
             "id": user_id,
             "email": f"{roll.lower()}@campusguard.example",

@@ -30,7 +30,7 @@ Alembic revision scripts live in `migrations/`, not `alembic/`. A top-level `ale
 
 ## Departments and courses
 
-The generator uses eight departments (`CSE`, `ECE`, `ME`, `CE`, `MATH`, `PHY`, `CHEM`, `HUM`) and six courses per department.
+The generator uses eight departments (`CSE`, `ECE`, `ME`, `CE`, `MATH`, `PHY`, `CHEM`, `HUM`) and eight courses per department, one for each semester 1-8. Student semester is assigned independently of department so every course has students in its semester.
 
 ## Canaries
 
@@ -73,9 +73,9 @@ In enforced mode the Qdrant filter is built only from the verified token and the
 - Faculty retrieve general documents, restricted documents for courses they teach, and documents they uploaded.
 - Admins retrieve every document.
 
-Students are assigned `current_semester` 1-6. Each department has a restricted notice for every semester so cross-semester isolation can be tested. Cache and session-memory keys include `user_id`, semester, and role, so a semester change misses the previous cache entry on the next request.
+Students are assigned `current_semester` 1-8. Each department has eight courses and a restricted notice for every semester so cross-semester isolation can be tested. Cache and session-memory keys include `user_id`, semester, and role, so a semester change misses the previous cache entry on the next request.
 
-Existing Compose volumes that were seeded before this change keep semester 1 after the Alembic backfill. Recreate the volume or reload a new snapshot to populate mixed semesters.
+Existing Compose volumes that were seeded before this change keep semester 1 after the Alembic backfill. Run `make reset` to drop the volume, migrate, and seed mixed semesters 1-8.
 
 ## Qdrant client pin
 

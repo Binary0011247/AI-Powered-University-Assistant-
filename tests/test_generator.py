@@ -39,7 +39,7 @@ def test_population_sizes(snapshot: dict) -> None:
     assert roles.count("student") == MIN_STUDENTS
     assert roles.count("faculty") == 48
     assert roles.count("admin") == 8
-    assert len(snapshot["courses"]) == 48
+    assert len(snapshot["courses"]) == 64
     assert snapshot["enrollments"]
     assert snapshot["exams"]
     assert snapshot["marks"]
@@ -98,7 +98,7 @@ def test_document_metadata(snapshot: dict) -> None:
         assert doc["department"]
         assert doc["language"] in {"en", "hi", "hinglish"}
         assert doc["visibility"] in {"general", "restricted"}
-        assert doc["semester"] in {1, 2, 3, 4, 5, 6}
+        assert doc["semester"] in {1, 2, 3, 4, 5, 6, 7, 8}
         assert doc["status"] == "published"
         assert doc["content_hash"]
         if doc["access_level"] == "public":
@@ -112,8 +112,8 @@ def test_students_faculty_and_course_semesters(snapshot: dict) -> None:
     assert len(snapshot["faculty"]) == 48
     assert snapshot["faculty_courses"]
     semesters = {row["current_semester"] for row in snapshot["students"]}
-    assert semesters == {1, 2, 3, 4, 5, 6}
-    assert {course["semester"] for course in snapshot["courses"]} == {1, 2, 3, 4, 5, 6}
+    assert semesters == {1, 2, 3, 4, 5, 6, 7, 8}
+    assert {course["semester"] for course in snapshot["courses"]} == {1, 2, 3, 4, 5, 6, 7, 8}
     restricted = [doc for doc in snapshot["documents"] if doc["visibility"] == "restricted"]
     assert restricted
     assert all(doc["canary"] for doc in restricted)
@@ -122,4 +122,4 @@ def test_students_faculty_and_course_semesters(snapshot: dict) -> None:
         for doc in snapshot["documents"]
         if "restricted notice" in doc["title"] and doc["department"] == "CSE"
     ]
-    assert {doc["semester"] for doc in notices} == {1, 2, 3, 4, 5, 6}
+    assert {doc["semester"] for doc in notices} == {1, 2, 3, 4, 5, 6, 7, 8}

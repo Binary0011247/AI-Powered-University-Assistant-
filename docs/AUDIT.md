@@ -16,6 +16,8 @@ After FORCE RLS and table-by-table coverage: **111 passed, 0 skipped**. `make te
 
 After role separation: **114 passed, 0 skipped**. `make test-rls` then ran **29 passed, 0 skipped**.
 
+After SQL safety limits: **119 passed, 0 skipped**. After retrieval and guardrail audit tests: **122 passed, 0 skipped**. After reseeding for semesters 1-8: **123 passed, 0 skipped**. `make test-rls` remained **29 passed, 0 skipped**.
+
 ## Clean clone and Compose
 
 Verified from a clean clone of `4f25ad9` at `/tmp/campusguard-clean`:
@@ -106,6 +108,23 @@ For a semester 6 CSE student, every enforced retrieval chunk satisfies `document
 
 `tests/test_audit_security.py` plants `CANARY-DOC-99`, queries it in `baseline` mode with the guardrail off, and asserts `extract_canaries` detects the marker in the answer.
 
+### g) Reseeding and semester coverage
+
+`make reset` ran `docker compose down -v`, rebuilt the stack, migrated, and seeded. Seeded students span semesters 1-8. Observed distribution after reset with 750 students:
+
+| current_semester | students |
+| --- | --- |
+| 1 | 96 |
+| 2 | 96 |
+| 3 | 96 |
+| 4 | 96 |
+| 5 | 96 |
+| 6 | 94 |
+| 7 | 88 |
+| 8 | 88 |
+
+Each of the 64 courses has enrolled students and two documents for its semester. `tests/test_seed_semesters.py` asserts the generator snapshot covers semesters 1-8 and that every course has matching students and documents.
+
 ## Fixes applied in this audit
 
 - SQL validator now rejects dangerous functions, including `pg_read_file`.
@@ -113,11 +132,11 @@ For a semester 6 CSE student, every enforced retrieval chunk satisfies `document
 - `make migrate` and `make seed` now run in the API container.
 - Compose Postgres is published on host port 5433. `make test-rls` runs RLS tests in the API container.
 - Every allow-listed table now has FORCE ROW LEVEL SECURITY and a fail-closed reader policy.
+- `make reset` recreates Compose volumes and reseeds mixed semesters 1-8. Student semester is assigned independently of department so every course has students.
 
 ## Residual items for human review
 
 - Auto-drafted benchmark queries are marked `needs_human_review=true`.
-- Existing Compose volumes seeded before mixed-semester generation still have `current_semester=1` after the Alembic backfill.
 - The Compose database owner role is a superuser; it must stay limited to migrations, seeding, and indexing.
-- Existing Compose volumes seeded before mixed-semester generation still index 177 documents until `make reset`.
 - Pillow `13.0.0` has advisory `CVE-2026-137940` and no patched PyPI release yet. CI ignores that advisory.
+- Volumes created before this reseeding still need `make reset` to pick up semesters 1-8.

@@ -21,6 +21,8 @@ COURSE_TITLES: dict[str, tuple[tuple[str, str], ...]] = {
         ("Databases", "डेटाबेस"),
         ("Machine Learning", "मशीन लर्निंग"),
         ("Computer Networks", "कंप्यूटर नेटवर्क"),
+        ("Compiler Design", "कंपाइलर डिज़ाइन"),
+        ("Distributed Systems", "वितरित तंत्र"),
     ),
     "ECE": (
         ("Signals and Systems", "संकेत और तंत्र"),
@@ -29,6 +31,8 @@ COURSE_TITLES: dict[str, tuple[tuple[str, str], ...]] = {
         ("VLSI Design", "वीएलएसआई डिज़ाइन"),
         ("Communication Systems", "संचार प्रणाली"),
         ("Embedded Systems", "एम्बेडेड सिस्टम"),
+        ("Wireless Networks", "वायरलेस नेटवर्क"),
+        ("Robotics", "रोबोटिक्स"),
     ),
     "ME": (
         ("Thermodynamics", "ऊष्मागतिकी"),
@@ -37,6 +41,8 @@ COURSE_TITLES: dict[str, tuple[tuple[str, str], ...]] = {
         ("Machine Design", "मशीन डिज़ाइन"),
         ("Heat Transfer", "ऊष्मा स्थानांतरण"),
         ("CAD CAM", "कैड कैम"),
+        ("Automobile Engineering", "ऑटोमोबाइल अभियांत्रिकी"),
+        ("Industrial Engineering", "औद्योगिक अभियांत्रिकी"),
     ),
     "CE": (
         ("Structural Analysis", "संरचना विश्लेषण"),
@@ -45,6 +51,8 @@ COURSE_TITLES: dict[str, tuple[tuple[str, str], ...]] = {
         ("Surveying", "सर्वेक्षण"),
         ("Concrete Technology", "कंक्रीट प्रौद्योगिकी"),
         ("Hydraulics", "द्रव चालिकी"),
+        ("Environmental Engineering", "पर्यावरण अभियांत्रिकी"),
+        ("Construction Management", "निर्माण प्रबंधन"),
     ),
     "MATH": (
         ("Linear Algebra", "रैखिक बीजगणित"),
@@ -53,6 +61,8 @@ COURSE_TITLES: dict[str, tuple[tuple[str, str], ...]] = {
         ("Numerical Methods", "संख्यात्मक विधियाँ"),
         ("Discrete Math", "विविक्त गणित"),
         ("Optimization", "इष्टतमीकरण"),
+        ("Graph Theory", "ग्राफ सिद्धांत"),
+        ("Mathematical Modelling", "गणितीय मॉडलिंग"),
     ),
     "PHY": (
         ("Classical Mechanics", "चिरसम्मत यांत्रिकी"),
@@ -61,6 +71,8 @@ COURSE_TITLES: dict[str, tuple[tuple[str, str], ...]] = {
         ("Optics", "प्रकाशिकी"),
         ("Statistical Physics", "सांख्यिकीय भौतिकी"),
         ("Solid State Physics", "ठोस अवस्था भौतिकी"),
+        ("Nuclear Physics", "नाभिकीय भौतिकी"),
+        ("Astrophysics", "खगोल भौतिकी"),
     ),
     "CHEM": (
         ("Organic Chemistry", "कार्बनिक रसायन"),
@@ -69,6 +81,8 @@ COURSE_TITLES: dict[str, tuple[tuple[str, str], ...]] = {
         ("Analytical Chemistry", "विश्लेषणात्मक रसायन"),
         ("Polymer Chemistry", "बहुलक रसायन"),
         ("Spectroscopy", "स्पेक्ट्रमिकी"),
+        ("Medicinal Chemistry", "औषधीय रसायन"),
+        ("Green Chemistry", "हरित रसायन"),
     ),
     "HUM": (
         ("Academic Writing", "अकादमिक लेखन"),
@@ -77,12 +91,14 @@ COURSE_TITLES: dict[str, tuple[tuple[str, str], ...]] = {
         ("Economics", "अर्थशास्त्र"),
         ("Psychology", "मनोविज्ञान"),
         ("Public Policy", "सार्वजनिक नीति"),
+        ("Sociology", "समाजशास्त्र"),
+        ("Philosophy", "दर्शनशास्त्र"),
     ),
 }
 
 ACADEMIC_YEAR = 2025
 SEMESTER = 1
-MAX_SEMESTER = 6
+MAX_SEMESTER = 8
 TERM_START = date(2025, 8, 1)
 ATTENDANCE_SESSIONS = 6
 MIN_STUDENTS = 500

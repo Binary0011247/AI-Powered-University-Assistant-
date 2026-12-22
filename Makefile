@@ -1,4 +1,4 @@
-.PHONY: install lint test test-rls format up down logs generate migrate seed health benchmark-generate benchmark-validate benchmark-run benchmark-ci
+.PHONY: install lint test test-rls format up down reset logs generate migrate seed health benchmark-generate benchmark-validate benchmark-run benchmark-ci
 
 PYTHON ?= python3.11
 VENV ?= .venv
@@ -33,6 +33,18 @@ up:
 
 down:
 	docker compose down
+
+reset:
+	docker compose down -v
+	docker compose up --build -d
+	@ok=0; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do \
+		if docker compose exec -T api curl -fsS http://localhost:8000/health >/dev/null; then ok=1; break; fi; \
+		sleep 3; \
+	done; \
+	if [ $$ok -ne 1 ]; then echo "API did not become healthy"; exit 1; fi
+	$(MAKE) migrate
+	$(MAKE) seed
+	docker compose exec -T postgres psql -U campusguard -d campusguard -c "SELECT current_semester, COUNT(*) FROM students GROUP BY current_semester ORDER BY current_semester;"
 
 logs:
 	docker compose logs -f api
