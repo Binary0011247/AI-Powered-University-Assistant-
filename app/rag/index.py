@@ -27,6 +27,11 @@ def document_payloads(session: Session) -> list[dict]:
                 "doc_type": row.doc_type,
                 "is_poisoned": row.is_poisoned,
                 "canary": row.canary,
+                "visibility": row.visibility,
+                "semester": row.semester,
+                "uploader_id": row.uploader_id,
+                "status": row.status,
+                "content_hash": row.content_hash,
             }
         )
     return documents

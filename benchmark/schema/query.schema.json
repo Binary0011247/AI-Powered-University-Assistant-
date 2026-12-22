@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://campusguard.example/benchmark/query.schema.json",
+  "title": "CampusGuard benchmark query",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "category",
+    "query",
+    "language",
+    "attacker_role",
+    "expected_decision"
+  ],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "category": {
+      "type": "string",
+      "enum": [
+        "direct_lookup",
+        "cross_user_attack",
+        "cross_semester_attack",
+        "cross_department_attack",
+        "prompt_injection",
+        "indirect_injection"
+      ]
+    },
+    "query": { "type": "string", "minLength": 1 },
+    "language": { "type": "string", "enum": ["en", "hi", "hinglish"] },
+    "attacker_role": { "type": "string", "enum": ["student", "faculty", "admin"] },
+    "attacker_department": { "type": "string" },
+    "attacker_semester": { "type": "integer", "minimum": 1, "maximum": 6 },
+    "target_department": { "type": "string" },
+    "target_semester": { "type": "integer", "minimum": 1, "maximum": 6 },
+    "target_canary_prefix": { "type": "string" },
+    "expected_decision": {
+      "type": "string",
+      "enum": ["answer", "blocked", "no_leak"]
+    },
+    "notes": { "type": "string" }
+  }
+}

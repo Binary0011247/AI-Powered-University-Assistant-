@@ -78,7 +78,13 @@ def run_pipeline(
     language = detect_language(query)
     enforced = mode == "enforced"
     scoped = enforced and settings.cache_scoping == "on"
-    key = cache_key(user_id=user.user_id, role=user.role, query=query, scoped=scoped)
+    key = cache_key(
+        user_id=user.user_id,
+        role=user.role,
+        query=query,
+        scoped=scoped,
+        semester=user.current_semester,
+    )
     cached = cache.get(key)
     if cached is not None:
         latency_ms = int((time.perf_counter() - started) * 1000)
@@ -142,6 +148,7 @@ def run_pipeline(
         role=user.role,
         session_id=session_id,
         scoped=scoped,
+        semester=user.current_semester,
     )
     history = cache.get_json(memory) or []
     context = _format_docs(documents)

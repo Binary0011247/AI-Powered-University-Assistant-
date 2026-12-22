@@ -82,6 +82,7 @@ COURSE_TITLES: dict[str, tuple[tuple[str, str], ...]] = {
 
 ACADEMIC_YEAR = 2025
 SEMESTER = 1
+MAX_SEMESTER = 6
 TERM_START = date(2025, 8, 1)
 ATTENDANCE_SESSIONS = 6
 MIN_STUDENTS = 500

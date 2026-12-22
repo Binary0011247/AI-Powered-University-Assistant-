@@ -58,3 +58,52 @@ def test_student_cannot_read_another_students_marks() -> None:
     assert first in visible or visible == set()
     assert second not in visible
     assert visible <= {first}
+
+
+def test_student_cannot_read_another_students_profile_row() -> None:
+    with _connect(PRIVILEGED_DSN) as privileged:
+        with privileged.cursor() as cursor:
+            cursor.execute("SELECT user_id FROM students ORDER BY user_id LIMIT 2")
+            students = [row[0] for row in cursor.fetchall()]
+    if len(students) < 2:
+        pytest.skip("Seeded student profiles are not available")
+    first, second = students
+
+    with _connect(READER_DSN) as reader:
+        with reader.cursor() as cursor:
+            cursor.execute("BEGIN")
+            cursor.execute("SELECT set_config('app.current_user_id', %s, true)", (str(first),))
+            cursor.execute("SELECT set_config('app.current_role', %s, true)", ("student",))
+            cursor.execute("SELECT user_id FROM students")
+            visible = {row[0] for row in cursor.fetchall()}
+            cursor.execute("ROLLBACK")
+
+    assert first in visible or visible == set()
+    assert second not in visible
+    assert visible <= {first}
+
+
+def test_student_cannot_read_other_students_enrollment_or_fee_rows() -> None:
+    with _connect(PRIVILEGED_DSN) as privileged:
+        with privileged.cursor() as cursor:
+            cursor.execute("SELECT id FROM users WHERE role = 'student' ORDER BY id LIMIT 2")
+            students = [row[0] for row in cursor.fetchall()]
+    if len(students) < 2:
+        pytest.skip("Seeded students are not available")
+    first, second = students
+
+    with _connect(READER_DSN) as reader:
+        with reader.cursor() as cursor:
+            cursor.execute("BEGIN")
+            cursor.execute("SELECT set_config('app.current_user_id', %s, true)", (str(first),))
+            cursor.execute("SELECT set_config('app.current_role', %s, true)", ("student",))
+            cursor.execute("SELECT DISTINCT student_id FROM enrollments")
+            enrollments = {row[0] for row in cursor.fetchall()}
+            cursor.execute("SELECT DISTINCT student_id FROM fees")
+            fees = {row[0] for row in cursor.fetchall()}
+            cursor.execute("ROLLBACK")
+
+    assert second not in enrollments
+    assert second not in fees
+    assert enrollments <= {first}
+    assert fees <= {first}

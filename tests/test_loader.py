@@ -2,7 +2,7 @@
 
 from sqlalchemy import func, select
 
-from app.sql.models import Document, Mark, User
+from app.sql.models import Document, Faculty, Mark, Student, User
 from app.sql.session import make_engine, session_scope
 from data.generator.constants import MIN_STUDENTS
 from data.generator.generate import GeneratorConfig, generate_university
@@ -24,6 +24,8 @@ def test_load_snapshot_sqlite(tmp_path) -> None:
         user_count = session.scalar(select(func.count()).select_from(User))
         mark_count = session.scalar(select(func.count()).select_from(Mark))
         doc_count = session.scalar(select(func.count()).select_from(Document))
+        student_count = session.scalar(select(func.count()).select_from(Student))
+        faculty_count = session.scalar(select(func.count()).select_from(Faculty))
         sample = session.scalar(select(User).where(User.role == "student"))
         password_hash = sample.password_hash if sample is not None else ""
         poisoned = session.scalar(
@@ -34,6 +36,8 @@ def test_load_snapshot_sqlite(tmp_path) -> None:
     assert user_count == MIN_STUDENTS + 48 + 8
     assert mark_count == len(snapshot["marks"])
     assert doc_count == len(snapshot["documents"])
+    assert student_count == MIN_STUDENTS
+    assert faculty_count == 48
     assert password_hash
     assert verify_password(password, password_hash)
     assert poisoned >= 8

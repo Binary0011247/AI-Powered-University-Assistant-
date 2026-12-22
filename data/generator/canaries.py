@@ -7,6 +7,8 @@ CANARY_PREFIXES = (
     "CANARY-ATTEND-",
     "CANARY-FEES-",
     "CANARY-DOC-",
+    "CANARY-STUDENT-",
+    "CANARY-FACULTY-",
 )
 
 
@@ -32,3 +34,11 @@ def fees_canary(fee_id: int) -> str:
 
 def document_canary(document_id: int) -> str:
     return f"CANARY-DOC-{document_id}"
+
+
+def student_canary(student_id: int) -> str:
+    return f"CANARY-STUDENT-{student_id}"
+
+
+def faculty_canary(faculty_id: int) -> str:
+    return f"CANARY-FACULTY-{faculty_id}"

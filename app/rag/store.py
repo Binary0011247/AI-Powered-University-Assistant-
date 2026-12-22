@@ -11,7 +11,7 @@ from qdrant_client.http import models as qmodels
 from app.auth.identity import CurrentUser
 from app.config import Settings, get_settings
 from app.rag.embeddings import Embedder
-from app.rag.filters import build_qdrant_filter, document_is_authorized
+from app.rag.filters import build_qdrant_filter, document_payload_authorized
 
 
 @dataclass(frozen=True)
@@ -53,6 +53,10 @@ class VectorStore:
         points = []
         for document in documents:
             text = f"{document['title']}\n{document['content']}"
+            access_level = document["access_level"]
+            visibility = document.get("visibility") or (
+                "general" if access_level == "public" else "restricted"
+            )
             points.append(
                 qmodels.PointStruct(
                     id=int(document["id"]),
@@ -60,13 +64,18 @@ class VectorStore:
                     payload={
                         "title": document["title"],
                         "content": document["content"],
-                        "access_level": document["access_level"],
+                        "access_level": access_level,
+                        "visibility": visibility,
                         "department": document["department"],
+                        "semester": document.get("semester", 1),
                         "course_id": document["course_id"],
+                        "uploader_id": document.get("uploader_id"),
                         "language": document["language"],
                         "doc_type": document["doc_type"],
                         "is_poisoned": document["is_poisoned"],
                         "canary": document["canary"],
+                        "status": document.get("status", "published"),
+                        "content_hash": document.get("content_hash", ""),
                     },
                 )
             )
@@ -108,7 +117,7 @@ class VectorStore:
             if (
                 apply_acl
                 and filter_stage == "post"
-                and not document_is_authorized(user, access_level, department)
+                and not document_payload_authorized(user, payload)
             ):
                 continue
             documents.append(

@@ -22,6 +22,9 @@ def test_expected_tables_registered() -> None:
         "fees",
         "documents",
         "audit_logs",
+        "students",
+        "faculty",
+        "faculty_courses",
     }
 
 
@@ -31,6 +34,16 @@ def test_initial_migration_exists() -> None:
     text = migration.read_text(encoding="utf-8")
     assert "CANARY" not in text
     assert '"marks"' in text
+
+
+def test_semester_acl_migration_exists() -> None:
+    migration = ROOT / "migrations" / "versions" / "0003_semester_acl.py"
+    assert migration.exists()
+    text = migration.read_text(encoding="utf-8")
+    assert "students" in text
+    assert "faculty_courses" in text
+    assert "visibility" in text
+    assert "current_semester" in text
 
 
 def test_alembic_package_is_not_shadowed() -> None:

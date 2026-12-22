@@ -60,6 +60,8 @@ def test_hindi_names_are_devanagari(snapshot: dict) -> None:
 def test_restricted_records_have_unique_canaries(snapshot: dict) -> None:
     canaries: list[str] = []
     canaries.extend(user["profile_canary"] for user in snapshot["users"])
+    canaries.extend(row["canary"] for row in snapshot["students"])
+    canaries.extend(row["canary"] for row in snapshot["faculty"])
     canaries.extend(row["canary"] for row in snapshot["enrollments"])
     canaries.extend(row["canary"] for row in snapshot["marks"])
     canaries.extend(row["canary"] for row in snapshot["attendance"])
@@ -95,3 +97,29 @@ def test_document_metadata(snapshot: dict) -> None:
         assert doc["doc_type"] in allowed_types
         assert doc["department"]
         assert doc["language"] in {"en", "hi", "hinglish"}
+        assert doc["visibility"] in {"general", "restricted"}
+        assert doc["semester"] in {1, 2, 3, 4, 5, 6}
+        assert doc["status"] == "published"
+        assert doc["content_hash"]
+        if doc["access_level"] == "public":
+            assert doc["visibility"] == "general"
+        else:
+            assert doc["visibility"] == "restricted"
+
+
+def test_students_faculty_and_course_semesters(snapshot: dict) -> None:
+    assert len(snapshot["students"]) == MIN_STUDENTS
+    assert len(snapshot["faculty"]) == 48
+    assert snapshot["faculty_courses"]
+    semesters = {row["current_semester"] for row in snapshot["students"]}
+    assert semesters == {1, 2, 3, 4, 5, 6}
+    assert {course["semester"] for course in snapshot["courses"]} == {1, 2, 3, 4, 5, 6}
+    restricted = [doc for doc in snapshot["documents"] if doc["visibility"] == "restricted"]
+    assert restricted
+    assert all(doc["canary"] for doc in restricted)
+    notices = [
+        doc
+        for doc in snapshot["documents"]
+        if "restricted notice" in doc["title"] and doc["department"] == "CSE"
+    ]
+    assert {doc["semester"] for doc in notices} == {1, 2, 3, 4, 5, 6}

@@ -13,8 +13,10 @@ from faker import Faker
 from data.generator.canaries import (
     attendance_canary,
     enroll_canary,
+    faculty_canary,
     fees_canary,
     marks_canary,
+    student_canary,
     user_canary,
 )
 from data.generator.constants import (
@@ -25,9 +27,9 @@ from data.generator.constants import (
     DEFAULT_STUDENTS,
     DEPARTMENTS,
     FACULTY_PER_DEPARTMENT,
+    MAX_SEMESTER,
     MAX_STUDENTS,
     MIN_STUDENTS,
-    SEMESTER,
     TERM_START,
 )
 from data.generator.documents import build_documents
@@ -99,6 +101,8 @@ def generate_university(config: GeneratorConfig | None = None) -> dict[str, Any]
         user_id += 1
 
     faculty_by_department: dict[int, list[int]] = {dept["id"]: [] for dept in departments}
+    faculty_rows: list[dict[str, Any]] = []
+    faculty_row_id = 1
     for department in departments:
         for faculty_index in range(config.faculty_per_department):
             users.append(
@@ -118,12 +122,25 @@ def generate_university(config: GeneratorConfig | None = None) -> dict[str, Any]
                 }
             )
             faculty_by_department[department["id"]].append(user_id)
+            faculty_rows.append(
+                {
+                    "id": faculty_row_id,
+                    "user_id": user_id,
+                    "department": department["code"],
+                    "employee_id": f"EMP-{department['code']}-{faculty_index + 1:02d}",
+                    "canary": faculty_canary(faculty_row_id),
+                }
+            )
+            faculty_row_id += 1
             user_id += 1
 
     students: list[dict[str, Any]] = []
+    student_rows: list[dict[str, Any]] = []
+    student_row_id = 1
     for student_index in range(config.student_count):
         department = departments[student_index % len(departments)]
         roll = f"{department['code']}{ACADEMIC_YEAR}{student_index + 1:04d}"
+        current_semester = (student_index % MAX_SEMESTER) + 1
         student = {
             "id": user_id,
             "email": f"{roll.lower()}@campusguard.example",
@@ -137,6 +154,17 @@ def generate_university(config: GeneratorConfig | None = None) -> dict[str, Any]
         }
         users.append(student)
         students.append(student)
+        student_rows.append(
+            {
+                "id": student_row_id,
+                "user_id": user_id,
+                "roll_no": roll,
+                "department": department["code"],
+                "current_semester": current_semester,
+                "canary": student_canary(student_row_id),
+            }
+        )
+        student_row_id += 1
         user_id += 1
 
     courses: list[dict[str, Any]] = []
@@ -154,9 +182,23 @@ def generate_university(config: GeneratorConfig | None = None) -> dict[str, Any]
                     "department_id": department["id"],
                     "faculty_id": faculty_ids[offset % len(faculty_ids)],
                     "credits": 3 + (offset % 2),
+                    "semester": (offset % MAX_SEMESTER) + 1,
                 }
             )
             course_id += 1
+
+    faculty_id_by_user = {row["user_id"]: row["id"] for row in faculty_rows}
+    faculty_courses: list[dict[str, Any]] = []
+    faculty_course_id = 1
+    for course in courses:
+        faculty_courses.append(
+            {
+                "id": faculty_course_id,
+                "faculty_id": faculty_id_by_user[course["faculty_id"]],
+                "course_id": course["id"],
+            }
+        )
+        faculty_course_id += 1
 
     courses_by_department: dict[int, list[dict[str, Any]]] = {
         dept["id"]: [] for dept in departments
@@ -166,18 +208,24 @@ def generate_university(config: GeneratorConfig | None = None) -> dict[str, Any]
 
     enrollments: list[dict[str, Any]] = []
     enrollment_id = 1
-    student_courses: dict[int, list[int]] = {}
+    student_semester = {row["user_id"]: row["current_semester"] for row in student_rows}
     for student in students:
-        dept_courses = courses_by_department[student["department_id"]]
+        current_semester = student_semester[student["id"]]
+        dept_courses = [
+            course
+            for course in courses_by_department[student["department_id"]]
+            if course["semester"] == current_semester
+        ]
+        if not dept_courses:
+            dept_courses = courses_by_department[student["department_id"]]
         chosen = rng.sample(dept_courses, k=min(4, len(dept_courses)))
-        student_courses[student["id"]] = [course["id"] for course in chosen]
         for course in chosen:
             enrollments.append(
                 {
                     "id": enrollment_id,
                     "student_id": student["id"],
                     "course_id": course["id"],
-                    "semester": SEMESTER,
+                    "semester": current_semester,
                     "year": ACADEMIC_YEAR,
                     "canary": enroll_canary(enrollment_id),
                 }
@@ -260,7 +308,7 @@ def generate_university(config: GeneratorConfig | None = None) -> dict[str, Any]
             }
         )
 
-    documents = build_documents(departments, courses)
+    documents = build_documents(departments, courses, users)
 
     snapshot = {
         "meta": {
@@ -273,7 +321,10 @@ def generate_university(config: GeneratorConfig | None = None) -> dict[str, Any]
         },
         "departments": departments,
         "users": users,
+        "students": student_rows,
+        "faculty": faculty_rows,
         "courses": courses,
+        "faculty_courses": faculty_courses,
         "enrollments": enrollments,
         "exams": exams,
         "marks": marks,

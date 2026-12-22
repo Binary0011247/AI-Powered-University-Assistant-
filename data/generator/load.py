@@ -18,8 +18,11 @@ from app.sql.models import (
     Document,
     Enrollment,
     Exam,
+    Faculty,
+    FacultyCourse,
     Fee,
     Mark,
+    Student,
     User,
 )
 from data.generator.passwords import hash_password
@@ -55,7 +58,14 @@ def load_snapshot(
     session.add_all(User(password_hash=password_hash, **row) for row in snapshot["users"])
     session.flush()
 
+    session.add_all(Student(**row) for row in snapshot.get("students", []))
+    session.add_all(Faculty(**row) for row in snapshot.get("faculty", []))
+    session.flush()
+
     session.add_all(Course(**row) for row in snapshot["courses"])
+    session.flush()
+
+    session.add_all(FacultyCourse(**row) for row in snapshot.get("faculty_courses", []))
     session.flush()
 
     session.add_all(Enrollment(**row) for row in snapshot["enrollments"])

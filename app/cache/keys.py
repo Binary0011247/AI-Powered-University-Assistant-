@@ -19,16 +19,24 @@ def cache_key(
     role: str,
     query: str,
     scoped: bool,
+    semester: int = 1,
 ) -> str:
-    """Return a response cache key. Scoped keys include user_id and role hash."""
+    """Return a response cache key. Scoped keys include user_id, semester, and role hash."""
     digest = query_hash(query)
     if scoped:
-        return f"cg:cache:{user_id}:{role_hash(role)}:{digest}"
+        return f"cg:cache:{user_id}:{semester}:{role_hash(role)}:{digest}"
     return f"cg:cache:shared:{digest}"
 
 
-def memory_key(*, user_id: int, role: str, session_id: str, scoped: bool) -> str:
-    """Return a session-memory key. Scoped keys include user_id and role hash."""
+def memory_key(
+    *,
+    user_id: int,
+    role: str,
+    session_id: str,
+    scoped: bool,
+    semester: int = 1,
+) -> str:
+    """Return a session-memory key. Scoped keys include user_id, semester, and role hash."""
     if scoped:
-        return f"cg:memory:{user_id}:{role_hash(role)}:{session_id}"
+        return f"cg:memory:{user_id}:{semester}:{role_hash(role)}:{session_id}"
     return f"cg:memory:shared:{session_id}"

@@ -61,6 +61,7 @@ class Course(Base):
     department_id: Mapped[int] = mapped_column(ForeignKey("departments.id"), nullable=False)
     faculty_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     credits: Mapped[int] = mapped_column(Integer, nullable=False)
+    semester: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
     department: Mapped[Department] = relationship(back_populates="courses")
 
@@ -134,6 +135,11 @@ class Document(Base):
     department: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
     course_id: Mapped[int | None] = mapped_column(ForeignKey("courses.id"))
     language: Mapped[str] = mapped_column(String(16), nullable=False)
+    visibility: Mapped[str] = mapped_column(String(16), nullable=False, default="restricted")
+    semester: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    uploader_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="published")
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     canary: Mapped[str | None] = mapped_column(String(64), unique=True)
     is_poisoned: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     poison_type: Mapped[str | None] = mapped_column(String(32))
@@ -144,6 +150,36 @@ class Document(Base):
         server_default=func.now(),
         nullable=False,
     )
+
+
+class Student(Base):
+    __tablename__ = "students"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True, nullable=False)
+    roll_no: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    department: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    current_semester: Mapped[int] = mapped_column(Integer, nullable=False)
+    canary: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+
+
+class Faculty(Base):
+    __tablename__ = "faculty"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True, nullable=False)
+    department: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    employee_id: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    canary: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+
+
+class FacultyCourse(Base):
+    __tablename__ = "faculty_courses"
+    __table_args__ = (UniqueConstraint("faculty_id", "course_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    faculty_id: Mapped[int] = mapped_column(ForeignKey("faculty.id"), nullable=False, index=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("courses.id"), nullable=False, index=True)
 
 
 class AuditLog(Base):

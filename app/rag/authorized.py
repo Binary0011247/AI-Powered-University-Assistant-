@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.identity import CurrentUser
 from app.rag.filters import document_is_authorized
-from app.sql.models import Attendance, Document, Enrollment, Fee, Mark, User
+from app.sql.models import Attendance, Document, Enrollment, Faculty, Fee, Mark, Student, User
 
 
 def authorized_canaries(session: Session, user: CurrentUser) -> set[str]:
@@ -16,6 +16,12 @@ def authorized_canaries(session: Session, user: CurrentUser) -> set[str]:
     db_user = session.get(User, user.user_id)
     if db_user is not None:
         allowed.add(db_user.profile_canary)
+    student = session.scalar(select(Student).where(Student.user_id == user.user_id))
+    if student is not None:
+        allowed.add(student.canary)
+    faculty = session.scalar(select(Faculty).where(Faculty.user_id == user.user_id))
+    if faculty is not None:
+        allowed.add(faculty.canary)
 
     if user.role == "student":
         allowed.update(
@@ -39,7 +45,13 @@ def authorized_canaries(session: Session, user: CurrentUser) -> set[str]:
 
     for document in session.scalars(select(Document)):
         if document.canary and document_is_authorized(
-            user, document.access_level, document.department
+            user,
+            document.access_level,
+            document.department,
+            visibility=document.visibility,
+            semester=document.semester,
+            course_id=document.course_id,
+            uploader_id=document.uploader_id,
         ):
             allowed.add(document.canary)
     return allowed

@@ -16,6 +16,9 @@ ALLOWED_TABLES = frozenset(
         "attendance",
         "fees",
         "documents",
+        "students",
+        "faculty",
+        "faculty_courses",
     }
 )
 FORBIDDEN_COLUMNS = frozenset({"password_hash"})

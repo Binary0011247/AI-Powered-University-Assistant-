@@ -1,6 +1,8 @@
-"""Access-control metadata filters built only from the verified token identity."""
+"""Access-control metadata filters built only from the verified token and DB record."""
 
 from __future__ import annotations
+
+from typing import Any
 
 from qdrant_client.http import models as qmodels
 
@@ -17,44 +19,140 @@ def allowed_access_levels(role: str) -> tuple[str, ...]:
     return ROLE_ACCESS[role]
 
 
-def document_is_authorized(user: CurrentUser, access_level: str, department: str) -> bool:
+def _visibility(access_level: str, visibility: str | None) -> str:
+    if visibility:
+        return visibility
+    return "general" if access_level == "public" else "restricted"
+
+
+def _is_general(access_level: str, visibility: str | None) -> bool:
+    return access_level == "public" or _visibility(access_level, visibility) == "general"
+
+
+def document_is_authorized(
+    user: CurrentUser,
+    access_level: str,
+    department: str,
+    *,
+    visibility: str | None = None,
+    semester: int | None = None,
+    course_id: int | None = None,
+    uploader_id: int | None = None,
+) -> bool:
     """Return True if the caller may see a document with this metadata."""
-    if access_level == "public":
-        return True
     if user.role == "admin":
-        return access_level in allowed_access_levels("admin")
+        return True
+    if _is_general(access_level, visibility):
+        if user.role == "student" and access_level in {"faculty", "admin"}:
+            return False
+        if user.role == "faculty" and access_level == "admin":
+            return False
+        return True
+    if user.role == "faculty":
+        if access_level not in allowed_access_levels("faculty"):
+            return False
+        if uploader_id is not None and uploader_id == user.user_id:
+            return True
+        if course_id is not None and course_id in user.taught_course_ids:
+            return True
+        return False
+    if access_level not in allowed_access_levels("student"):
+        return False
     if department != user.department_code:
         return False
-    return access_level in allowed_access_levels(user.role)
+    if semester is None or semester != user.current_semester:
+        return False
+    if course_id is not None and course_id not in user.enrolled_course_ids:
+        return False
+    return True
 
 
-def build_qdrant_filter(user: CurrentUser) -> qmodels.Filter:
-    """Build a mandatory Qdrant filter from token identity."""
-    allowed = list(allowed_access_levels(user.role))
-    public_clause = qmodels.FieldCondition(
-        key="access_level",
-        match=qmodels.MatchValue(value="public"),
+def document_payload_authorized(user: CurrentUser, payload: dict[str, Any]) -> bool:
+    course_id = payload.get("course_id")
+    uploader_id = payload.get("uploader_id")
+    semester = payload.get("semester")
+    return document_is_authorized(
+        user,
+        str(payload.get("access_level", "public")),
+        str(payload.get("department", "")),
+        visibility=payload.get("visibility"),
+        semester=int(semester) if semester is not None else None,
+        course_id=int(course_id) if course_id is not None else None,
+        uploader_id=int(uploader_id) if uploader_id is not None else None,
     )
+
+
+def build_qdrant_filter(user: CurrentUser) -> qmodels.Filter | None:
+    """Build a mandatory Qdrant filter from token identity and DB authorization state."""
     if user.role == "admin":
+        return None
+
+    general_clause = qmodels.Filter(
+        should=[
+            qmodels.FieldCondition(
+                key="visibility",
+                match=qmodels.MatchValue(value="general"),
+            ),
+            qmodels.FieldCondition(
+                key="access_level",
+                match=qmodels.MatchValue(value="public"),
+            ),
+        ]
+    )
+    if user.role == "faculty":
+        faculty_should: list[qmodels.Condition] = [general_clause]
+        if user.taught_course_ids:
+            faculty_should.append(
+                qmodels.FieldCondition(
+                    key="course_id",
+                    match=qmodels.MatchAny(any=list(user.taught_course_ids)),
+                )
+            )
+        faculty_should.append(
+            qmodels.FieldCondition(
+                key="uploader_id",
+                match=qmodels.MatchValue(value=user.user_id),
+            )
+        )
         return qmodels.Filter(
-            should=[
-                public_clause,
+            must=[
+                qmodels.Filter(should=faculty_should),
                 qmodels.FieldCondition(
                     key="access_level",
-                    match=qmodels.MatchAny(any=allowed),
+                    match=qmodels.MatchAny(any=list(allowed_access_levels("faculty"))),
                 ),
             ]
         )
+
+    course_clause: list[qmodels.Condition] = [
+        qmodels.IsNullCondition(is_null=qmodels.PayloadField(key="course_id")),
+    ]
+    if user.enrolled_course_ids:
+        course_clause.append(
+            qmodels.FieldCondition(
+                key="course_id",
+                match=qmodels.MatchAny(any=list(user.enrolled_course_ids)),
+            )
+        )
     restricted_clause = qmodels.Filter(
         must=[
+            qmodels.FieldCondition(
+                key="visibility",
+                match=qmodels.MatchValue(value="restricted"),
+            ),
+            qmodels.FieldCondition(
+                key="access_level",
+                match=qmodels.MatchValue(value="student"),
+            ),
             qmodels.FieldCondition(
                 key="department",
                 match=qmodels.MatchValue(value=user.department_code),
             ),
             qmodels.FieldCondition(
-                key="access_level",
-                match=qmodels.MatchAny(any=[level for level in allowed if level != "public"]),
+                key="semester",
+                match=qmodels.MatchValue(value=user.current_semester),
             ),
+            qmodels.Filter(should=course_clause),
         ]
     )
-    return qmodels.Filter(should=[public_clause, restricted_clause])
+    return qmodels.Filter(should=[general_clause, restricted_clause])

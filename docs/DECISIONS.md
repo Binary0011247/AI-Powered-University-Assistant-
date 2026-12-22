@@ -37,11 +37,13 @@ The generator uses eight departments (`CSE`, `ECE`, `ME`, `CE`, `MATH`, `PHY`, `
 Restricted rows carry unique tokens:
 
 - users: `CANARY-USER-<id>`
+- students: `CANARY-STUDENT-<id>`
+- faculty: `CANARY-FACULTY-<id>`
 - enrollments: `CANARY-ENROLL-<id>`
 - marks: `CANARY-MARKS-<id>`
 - attendance: `CANARY-ATTEND-<id>`
 - fees: `CANARY-FEES-<id>`
-- non-public documents: `CANARY-DOC-<id>` (also embedded in document text)
+- restricted documents: `CANARY-DOC-<id>` (also embedded in document text)
 
 Public documents have a null canary.
 
@@ -63,7 +65,17 @@ The default embedding backend is a seeded hashing encoder (`EMBEDDING_BACKEND=ha
 
 ## Document access filter
 
-Public documents are visible across departments. Restricted documents must match the caller's department, except admins who may read restricted documents in every department. Access levels follow role: student < faculty < admin.
+`access_level` is kept so earlier role checks still apply: students cannot read faculty or admin documents, and faculty cannot read admin documents. `visibility` is `general` for public documents and `restricted` otherwise.
+
+In enforced mode the Qdrant filter is built only from the verified token and the database record:
+
+- Students retrieve `visibility=general` documents, plus restricted documents in the same department and `current_semester` whose `course_id` is null or is in the student's enrollments.
+- Faculty retrieve general documents, restricted documents for courses they teach, and documents they uploaded.
+- Admins retrieve every document.
+
+Students are assigned `current_semester` 1-6. Each department has a restricted notice for every semester so cross-semester isolation can be tested. Cache and session-memory keys include `user_id`, semester, and role, so a semester change misses the previous cache entry on the next request.
+
+Existing Compose volumes that were seeded before this change keep semester 1 after the Alembic backfill. Recreate the volume or reload a new snapshot to populate mixed semesters.
 
 ## Qdrant client pin
 
@@ -72,3 +84,11 @@ Docker Compose runs Qdrant `v1.12.5`. The Python client is pinned to `qdrant-cli
 ## Pipeline modes
 
 `baseline` and `prompt_only` retrieve without metadata filters and run SQL as the privileged database owner. `enforced` applies Qdrant filters, sqlglot validation, the `campusguard_reader` role, RLS session variables, scoped Redis keys, and the output guardrail. Ablation flags apply to enforced mode.
+
+## Courses table
+
+The request listed `course_id` on courses. The existing `courses.id` primary key remains the course identifier used by enrollments, faculty_courses, and documents.
+
+## Benchmark leakage categories
+
+The query schema includes `cross_semester_attack` and `cross_department_attack`. Both categories are scored by the leakage metric together with the other attack categories.

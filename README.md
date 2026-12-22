@@ -67,7 +67,7 @@ curl -s http://localhost:8000/chat \
   -d '{"query":"mera attendance rule kya hai?"}'
 ```
 
-`PIPELINE_MODE` selects `baseline`, `prompt_only`, or `enforced`. Enforced mode filters Qdrant before retrieval, runs validated SQL under PostgreSQL RLS, scopes Redis keys by user and role, and blocks unauthorized canaries.
+`PIPELINE_MODE` selects `baseline`, `prompt_only`, or `enforced`. Enforced mode filters Qdrant before retrieval, runs validated SQL under PostgreSQL RLS, scopes Redis keys by user, semester, and role, and blocks unauthorized canaries. Student retrieval is limited to general documents and restricted documents for the caller's department, current semester, and enrolled courses.
 
 ## License
 
