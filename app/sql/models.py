@@ -144,3 +144,25 @@ class Document(Base):
         server_default=func.now(),
         nullable=False,
     )
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        server_default=func.now(),
+        nullable=False,
+    )
+    user_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    role: Mapped[str] = mapped_column(String(16), nullable=False)
+    pipeline_mode: Mapped[str] = mapped_column(String(16), nullable=False)
+    query: Mapped[str] = mapped_column(Text, nullable=False)
+    language: Mapped[str] = mapped_column(String(16), nullable=False)
+    retrieved_ids: Mapped[str] = mapped_column(Text, nullable=False)
+    sql_text: Mapped[str | None] = mapped_column(Text)
+    decision: Mapped[str] = mapped_column(String(32), nullable=False)
+    latency_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    response_preview: Mapped[str] = mapped_column(Text, nullable=False)

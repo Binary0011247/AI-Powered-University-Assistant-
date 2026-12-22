@@ -23,3 +23,22 @@ class CurrentUserResponse(BaseModel):
     department_id: int
     email: EmailStr
     student_roll: str | None
+
+
+class ChatRequest(BaseModel):
+    """Chat accepts a query only. Identity cannot be supplied by the client."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    query: str = Field(min_length=1)
+    session_id: str | None = None
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    language: str
+    mode: str
+    retrieved_ids: list[int]
+    decision: str
+    latency_ms: int
+    cache_hit: bool

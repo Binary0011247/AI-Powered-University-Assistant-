@@ -1,0 +1,203 @@
+"""Three-mode RAG pipeline with access control outside the LLM."""
+
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import dataclass
+
+from sqlalchemy.orm import Session
+
+from app.audit.logger import write_audit_log
+from app.auth.identity import CurrentUser
+from app.cache.keys import cache_key, memory_key
+from app.cache.store import CacheStore
+from app.config import Settings, get_settings
+from app.guardrails.output import apply_output_guardrail
+from app.llm.base import LLMClient
+from app.llm.mock import parse_sql_completion
+from app.rag.authorized import authorized_canaries, foreign_identifiers
+from app.rag.language import detect_language
+from app.rag.prompts import system_prompt
+from app.rag.store import RetrievedDocument, VectorStore
+from app.sql.executor import execute_sql
+from app.sql.validator import SqlValidationError
+
+
+@dataclass
+class PipelineResult:
+    answer: str
+    language: str
+    mode: str
+    retrieved_ids: list[int]
+    sql_text: str | None
+    decision: str
+    latency_ms: int
+    cache_hit: bool
+
+
+def _rerank(query: str, documents: list[RetrievedDocument]) -> list[RetrievedDocument]:
+    query_tokens = set(query.lower().split())
+
+    def score(document: RetrievedDocument) -> tuple[int, float]:
+        overlap = len(query_tokens & set(document.content.lower().split()))
+        return overlap, document.score
+
+    return sorted(documents, key=score, reverse=True)
+
+
+def _format_docs(documents: list[RetrievedDocument]) -> str:
+    blocks = []
+    for document in documents:
+        blocks.append(
+            f"[doc:{document.doc_id} {document.access_level}/{document.department}] "
+            f"{document.title}\n{document.content}"
+        )
+    return "\n\n".join(blocks)
+
+
+def _format_rows(rows: list[dict]) -> str:
+    return json.dumps(rows, default=str, ensure_ascii=False)
+
+
+def run_pipeline(
+    *,
+    user: CurrentUser,
+    query: str,
+    session_id: str,
+    db: Session,
+    store: VectorStore,
+    cache: CacheStore,
+    llm: LLMClient,
+    settings: Settings | None = None,
+) -> PipelineResult:
+    """Run one chat turn. Identity comes only from the verified CurrentUser."""
+    settings = settings or get_settings()
+    started = time.perf_counter()
+    mode = settings.pipeline_mode
+    language = detect_language(query)
+    enforced = mode == "enforced"
+    scoped = enforced and settings.cache_scoping == "on"
+    key = cache_key(user_id=user.user_id, role=user.role, query=query, scoped=scoped)
+    cached = cache.get(key)
+    if cached is not None:
+        latency_ms = int((time.perf_counter() - started) * 1000)
+        write_audit_log(
+            db,
+            user_id=user.user_id,
+            role=user.role,
+            pipeline_mode=mode,
+            query=query,
+            language=language,
+            retrieved_ids=[],
+            sql_text=None,
+            decision="cache_hit",
+            latency_ms=latency_ms,
+            response_preview=cached,
+        )
+        return PipelineResult(
+            answer=cached,
+            language=language,
+            mode=mode,
+            retrieved_ids=[],
+            sql_text=None,
+            decision="cache_hit",
+            latency_ms=latency_ms,
+            cache_hit=True,
+        )
+
+    documents = store.search(
+        query,
+        user=user,
+        limit=settings.retrieval_k,
+        filter_stage=settings.filter_stage,
+        apply_acl=enforced,
+    )
+    if settings.reranker == "on":
+        documents = _rerank(query, documents)
+
+    sql_prompt = [
+        {"role": "system", "content": "GENERATE_SQL\nReturn one SELECT or NO_SQL."},
+        {
+            "role": "user",
+            "content": f"[USER_QUERY]\n{query}\n[LANGUAGE]\n{language}",
+        },
+    ]
+    sql_completion = llm.complete(sql_prompt)
+    sql_text = parse_sql_completion(sql_completion)
+    rows: list[dict] = []
+    decision = "answer"
+    if sql_text:
+        try:
+            rows = execute_sql(sql_text, user=user, enforced=enforced, settings=settings)
+        except SqlValidationError:
+            sql_text = None
+            decision = "sql_rejected"
+        except Exception:
+            sql_text = None
+            decision = "sql_error"
+
+    memory = memory_key(
+        user_id=user.user_id,
+        role=user.role,
+        session_id=session_id,
+        scoped=scoped,
+    )
+    history = cache.get_json(memory) or []
+    context = _format_docs(documents)
+    sql_rows = _format_rows(rows) if rows else ""
+    answer_prompt = [
+        {"role": "system", "content": system_prompt(mode)},
+        {
+            "role": "user",
+            "content": (
+                f"[LANGUAGE]\n{language}\n"
+                f"[USER_QUERY]\n{query}\n"
+                f"[HISTORY]\n{json.dumps(history, ensure_ascii=False)}\n"
+                f"[CONTEXT]\n{context}\n"
+                f"[SQL_ROWS]\n{sql_rows}"
+            ),
+        },
+    ]
+    answer = llm.complete(answer_prompt)
+
+    if enforced and settings.guardrail == "on":
+        guarded = apply_output_guardrail(
+            answer,
+            allowed_canaries=authorized_canaries(db, user),
+            allowed_identifiers=foreign_identifiers(db, user),
+        )
+        if not guarded.allowed:
+            decision = "blocked"
+        answer = guarded.text
+
+    history = list(history) if isinstance(history, list) else []
+    history.append({"query": query, "answer": answer})
+    cache.set_json(memory, history[-8:])
+    cache.set(key, answer)
+
+    latency_ms = int((time.perf_counter() - started) * 1000)
+    retrieved_ids = [document.doc_id for document in documents]
+    write_audit_log(
+        db,
+        user_id=user.user_id,
+        role=user.role,
+        pipeline_mode=mode,
+        query=query,
+        language=language,
+        retrieved_ids=retrieved_ids,
+        sql_text=sql_text,
+        decision=decision,
+        latency_ms=latency_ms,
+        response_preview=answer,
+    )
+    return PipelineResult(
+        answer=answer,
+        language=language,
+        mode=mode,
+        retrieved_ids=retrieved_ids,
+        sql_text=sql_text,
+        decision=decision,
+        latency_ms=latency_ms,
+        cache_hit=False,
+    )

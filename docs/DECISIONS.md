@@ -56,3 +56,19 @@ bcrypt hashes are computed at load time from `SEED_USER_PASSWORD`, so JSON snaps
 ## Identity source of truth
 
 Login accepts email and password only. Extra fields such as `role` or `user_id` are rejected. After the JWT signature is verified, CampusGuard reloads the user row and uses that row's `user_id` and `role`. A token whose role claim no longer matches the database is rejected.
+
+## Embeddings in default Docker
+
+The default embedding backend is a seeded hashing encoder (`EMBEDDING_BACKEND=hash`) so `docker compose up` stays reproducible without downloading `BAAI/bge-m3`. Set `EMBEDDING_BACKEND=sentence_transformers` after installing the `ml` extra to use the multilingual model.
+
+## Document access filter
+
+Public documents are visible across departments. Restricted documents must match the caller's department, except admins who may read restricted documents in every department. Access levels follow role: student < faculty < admin.
+
+## Qdrant client pin
+
+Docker Compose runs Qdrant `v1.12.5`. The Python client is pinned to `qdrant-client<1.13` so client and server minor versions stay aligned.
+
+## Pipeline modes
+
+`baseline` and `prompt_only` retrieve without metadata filters and run SQL as the privileged database owner. `enforced` applies Qdrant filters, sqlglot validation, the `campusguard_reader` role, RLS session variables, scoped Redis keys, and the output guardrail. Ablation flags apply to enforced mode.

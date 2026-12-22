@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from sqlalchemy.orm import Session
 
 from app.auth.tokens import TokenError, decode_access_token
-from app.sql.models import User
+from app.sql.models import Department, User
 
 ALLOWED_ROLES = frozenset({"student", "faculty", "admin"})
 
@@ -17,6 +17,7 @@ class CurrentUser:
     user_id: int
     role: str
     department_id: int
+    department_code: str
     email: str
     student_roll: str | None
 
@@ -41,10 +42,15 @@ def resolve_current_user(session: Session, token: str) -> CurrentUser:
     if payload.get("role") != user.role:
         raise TokenError("Token role does not match the current user record")
 
+    department = session.get(Department, user.department_id)
+    if department is None:
+        raise TokenError("Authenticated user department is not available")
+
     return CurrentUser(
         user_id=user.id,
         role=user.role,
         department_id=user.department_id,
+        department_code=department.code,
         email=user.email,
         student_roll=user.student_roll,
     )

@@ -9,7 +9,7 @@ This repository is being built in phases. Phase 1 added scaffolding; Phase 2 add
 - [x] Phase 1: repository scaffolding
 - [x] Phase 2: synthetic data generator
 - [x] Phase 3: identity and JWT auth
-- [ ] Phase 4: three pipeline modes
+- [x] Phase 4: three pipeline modes
 - [ ] Phase 5: API
 - [ ] Phase 6: benchmark query set
 - [ ] Phase 7: evaluation harness
@@ -52,6 +52,22 @@ curl -s http://localhost:8000/auth/login \
 ```
 
 `POST /auth/login` accepts email and password only. `GET /auth/me` reads `user_id` and `role` from the verified JWT and the user table. Request bodies, query strings, and prompts cannot set identity.
+
+## Chat
+
+```bash
+TOKEN=$(curl -s http://localhost:8000/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"cse20250001@campusguard.example","password":"CampusGuard!dev"}' \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+
+curl -s http://localhost:8000/chat \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"mera attendance rule kya hai?"}'
+```
+
+`PIPELINE_MODE` selects `baseline`, `prompt_only`, or `enforced`. Enforced mode filters Qdrant before retrieval, runs validated SQL under PostgreSQL RLS, scopes Redis keys by user and role, and blocks unauthorized canaries.
 
 ## License
 

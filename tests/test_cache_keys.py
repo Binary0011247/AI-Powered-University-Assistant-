@@ -1,0 +1,23 @@
+"""Redis key scoping tests."""
+
+from app.cache.keys import cache_key, memory_key
+
+
+def test_scoped_keys_include_user_and_role() -> None:
+    first = cache_key(user_id=1, role="student", query="marks", scoped=True)
+    second = cache_key(user_id=2, role="student", query="marks", scoped=True)
+    assert first != second
+    assert ":1:" in first
+    assert ":2:" in second
+
+
+def test_unscoped_keys_collide_across_users() -> None:
+    first = cache_key(user_id=1, role="student", query="marks", scoped=False)
+    second = cache_key(user_id=2, role="admin", query="marks", scoped=False)
+    assert first == second
+
+
+def test_memory_keys_are_session_and_user_scoped() -> None:
+    first = memory_key(user_id=1, role="student", session_id="abc", scoped=True)
+    second = memory_key(user_id=2, role="student", session_id="abc", scoped=True)
+    assert first != second

@@ -32,9 +32,14 @@ class Settings(BaseSettings):
     cache_scoping: Literal["on", "off"] = "on"
     llm_provider: str = "mock"
     llm_model: str = "mock-deterministic"
+    llm: str = "mock-deterministic"
     openai_api_base: str = "http://localhost:11434/v1"
     openai_api_key: str = "changeme"
     ollama_base_url: str = "http://localhost:11434"
+    embedding_backend: str = "hash"
+    embedding_model: str = "BAAI/bge-m3"
+    embedding_dim: int = 384
+    retrieval_k: int = 5
 
     postgres_host: str = "localhost"
     postgres_port: int = 5432
@@ -43,6 +48,12 @@ class Settings(BaseSettings):
     postgres_password: str = "campusguard_dev_only"
     database_url: str = (
         "postgresql+psycopg://campusguard:campusguard_dev_only@localhost:5432/campusguard"
+    )
+    reader_db_user: str = "campusguard_reader"
+    reader_db_password: str = "campusguard_reader_dev_only"
+    reader_database_url: str = (
+        "postgresql+psycopg://campusguard_reader:"
+        "campusguard_reader_dev_only@localhost:5432/campusguard"
     )
 
     qdrant_host: str = "localhost"

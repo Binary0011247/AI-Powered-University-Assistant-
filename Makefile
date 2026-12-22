@@ -35,7 +35,10 @@ migrate:
 generate:
 	$(BIN)/python -m data.generator.cli --seed $${RANDOM_SEED:-42} --students $${STUDENT_COUNT:-750}
 
-seed: migrate generate
+index:
+	$(BIN)/python -m app.rag.index
+
+seed: migrate generate index
 
 health:
 	curl -fsS http://localhost:8000/health

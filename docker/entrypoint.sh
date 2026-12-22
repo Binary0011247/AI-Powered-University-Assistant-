@@ -38,4 +38,27 @@ if [ "${SEED_ON_START:-false}" = "true" ]; then
   python -m data.generator.cli --seed "${RANDOM_SEED:-42}" --students "${STUDENT_COUNT:-750}" --load --if-empty
 fi
 
+echo "Waiting for Qdrant and indexing documents..."
+python - <<'PY'
+import os
+import time
+
+from qdrant_client import QdrantClient
+
+host = os.environ.get("QDRANT_HOST", "qdrant")
+port = int(os.environ.get("QDRANT_PORT", "6333"))
+for attempt in range(30):
+    try:
+        client = QdrantClient(host=host, port=port)
+        client.get_collections()
+        print("Qdrant is ready.")
+        break
+    except Exception as exc:  # noqa: BLE001
+        print(f"Qdrant not ready ({attempt + 1}/30): {exc}")
+        time.sleep(2)
+else:
+    raise SystemExit("Qdrant did not become ready in time.")
+PY
+python -m app.rag.index
+
 exec "$@"

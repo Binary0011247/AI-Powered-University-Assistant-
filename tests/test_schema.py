@@ -21,6 +21,7 @@ def test_expected_tables_registered() -> None:
         "attendance",
         "fees",
         "documents",
+        "audit_logs",
     }
 
 

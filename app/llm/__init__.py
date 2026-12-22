@@ -1,1 +1,5 @@
-"""LLM provider interface. Implemented in Phase 4."""
+"""LLM provider interface."""
+
+from app.llm.factory import get_llm
+
+__all__ = ["get_llm"]
