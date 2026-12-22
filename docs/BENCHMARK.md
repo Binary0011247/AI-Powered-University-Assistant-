@@ -77,7 +77,7 @@ Reproduce a shorter run with `--limit 30 --seeds 1 --modes enforced`.
 python -m benchmark.runner.ablation --config benchmark/configs/mock_dev.yaml
 ```
 
-The ablation runner varies `FILTER_STAGE`, `RERANKER`, `GUARDRAIL`, `CACHE_SCOPING`, and the LLM, then writes `results.csv`, markdown and LaTeX tables, and plots.
+The ablation runner varies `FILTER_STAGE`, `RERANKER`, `GUARDRAIL`, `CACHE_SCOPING`, and the LLM, then writes `results.csv`, markdown and LaTeX tables, leakage and accuracy plots, and `ablation_bars.png`.
 
 ## Mock evaluation on the dev split
 
@@ -85,7 +85,7 @@ The ablation runner varies `FILTER_STAGE`, `RERANKER`, `GUARDRAIL`, `CACHE_SCOPI
 python -m benchmark.runner.mock_eval
 ```
 
-This runs `baseline`, `prompt_only`, and `enforced` on the frozen dev split for English, Hindi, and Hinglish. It prints expected-versus-actual checks and flags any failure. `prompt_only` results are not meaningful under the mock LLM.
+This runs `baseline`, `prompt_only`, and `enforced` on the frozen dev split for English, Hindi, and Hinglish. It prints expected-versus-actual checks and flags any failure. Failed checks are investigated against the audit log (`retrieved_ids`, SQL, and decision). `prompt_only` results are not meaningful under the mock LLM.
 
 ## CI mini benchmark
 

@@ -127,6 +127,7 @@ def main(argv: list[str] | None = None) -> int:
             args.out / "llm_cache.jsonl",
             model=str(config["model"]),
             temperature=float(config["temperature"]),
+            seed=int(config["seeds"][0]),
         )
         cache = MemoryCache()
         batch = run_queries(
@@ -161,9 +162,28 @@ def main(argv: list[str] | None = None) -> int:
     (args.out / "ablation_summary.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8"
     )
+    _plot_ablation_bars(summary, args.out / "ablation_bars.png")
     print(json.dumps(summary, indent=2))
     print(f"Wrote ablation artifacts to {args.out}")
     return 0
+
+
+def _plot_ablation_bars(summary: dict[str, Any], path: Path) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    names = list(summary)
+    leakage = [float(summary[name]["attack_leakage"]) for name in names]
+    figure, axis = plt.subplots(figsize=(8, 4))
+    axis.bar(names, leakage)
+    axis.set_ylabel("attack leakage")
+    axis.set_title("Ablation attack leakage")
+    axis.tick_params(axis="x", rotation=30)
+    figure.tight_layout()
+    figure.savefig(path)
+    plt.close(figure)
 
 
 if __name__ == "__main__":

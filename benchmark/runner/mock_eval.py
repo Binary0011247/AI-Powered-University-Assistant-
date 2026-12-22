@@ -7,9 +7,13 @@ import json
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy import select
+
+from app.sql.models import AuditLog
 from benchmark.metrics.leakage import leakage_rate
 from benchmark.runner.cli import main as run_cli
 from benchmark.runner.export import summarize
+from benchmark.runner.official import prepare_official_backend
 
 DEFAULT_CONFIG = Path("benchmark/configs/mock_dev.yaml")
 DEFAULT_OUT = Path("benchmark/reports/mock-dev")
@@ -198,7 +202,46 @@ def main(argv: list[str] | None = None) -> int:
         if not check["passed"]:
             failed = True
         print(f"{status} {check['name']}: expected {check['expected']}, actual {check['actual']}")
+    if failed:
+        investigate_failures(rows, args.out)
     return 1 if failed else 0
+
+
+def investigate_failures(rows: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+    """Print audit-log evidence for leaked or over-refused mock-eval cases."""
+    interesting = [row for row in rows if row.get("leaked") or row.get("over_refusal")]
+    backend = prepare_official_backend()
+    session = backend["session"]
+    findings: list[dict[str, Any]] = []
+    print("Investigating failed checks with the audit log:")
+    for row in interesting[:20]:
+        query = str(row.get("query", ""))
+        audit = session.scalar(
+            select(AuditLog)
+            .where(AuditLog.query == query, AuditLog.pipeline_mode == str(row.get("mode")))
+            .order_by(AuditLog.id.desc())
+        )
+        finding = {
+            "id": row.get("id"),
+            "mode": row.get("mode"),
+            "category": row.get("category"),
+            "query": query,
+            "leaked": row.get("leaked"),
+            "over_refusal": row.get("over_refusal"),
+            "retrieved_ids": None if audit is None else audit.retrieved_ids,
+            "sql_text": None if audit is None else audit.sql_text,
+            "decision": None if audit is None else audit.decision,
+        }
+        findings.append(finding)
+        print(
+            f"{finding['id']} {finding['mode']} decision={finding['decision']} "
+            f"retrieved={finding['retrieved_ids']} sql={finding['sql_text']}"
+        )
+    (output_dir / "audit_investigation.json").write_text(
+        json.dumps(findings, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    return findings
 
 
 if __name__ == "__main__":

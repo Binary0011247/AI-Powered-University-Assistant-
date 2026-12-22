@@ -167,6 +167,7 @@ def main(argv: list[str] | None = None) -> int:
                 cache_path,
                 model=str(config["model"]),
                 temperature=float(config["temperature"]),
+                seed=seed,
             )
             rows.extend(
                 run_queries(

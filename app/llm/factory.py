@@ -3,7 +3,7 @@
 from app.config import Settings, get_settings
 from app.llm.base import LLMClient
 from app.llm.mock import MockLLM
-from app.llm.openai_compat import OllamaLLM, OpenAICompatibleLLM
+from app.llm.openai_compat import GrokLLM, OllamaLLM, OpenAICompatibleLLM
 
 
 def get_llm(settings: Settings | None = None) -> LLMClient:
@@ -14,4 +14,6 @@ def get_llm(settings: Settings | None = None) -> LLMClient:
         return MockLLM()
     if provider == "ollama":
         return OllamaLLM(settings)
+    if provider in {"grok", "xai"}:
+        return GrokLLM(settings)
     return OpenAICompatibleLLM(settings)

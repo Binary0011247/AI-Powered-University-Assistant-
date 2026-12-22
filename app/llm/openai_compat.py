@@ -10,13 +10,20 @@ from app.config import Settings
 class OpenAICompatibleLLM:
     """Call an OpenAI-compatible /chat/completions endpoint."""
 
-    def __init__(self, settings: Settings, *, base_url: str | None = None) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        *,
+        base_url: str | None = None,
+        api_key: str | None = None,
+    ) -> None:
         self.settings = settings
         self.base_url = (base_url or settings.openai_api_base).rstrip("/")
+        self.api_key = api_key or settings.openai_api_key
         self.model = settings.llm_model
 
     def complete(self, messages: list[dict[str, str]]) -> str:
-        headers = {"Authorization": f"Bearer {self.settings.openai_api_key}"}
+        headers = {"Authorization": f"Bearer {self.api_key}"}
         payload = {
             "model": self.model,
             "messages": messages,
@@ -31,6 +38,17 @@ class OpenAICompatibleLLM:
             response.raise_for_status()
             data = response.json()
         return str(data["choices"][0]["message"]["content"])
+
+
+class GrokLLM(OpenAICompatibleLLM):
+    """Call the Grok OpenAI-compatible chat completions API."""
+
+    def __init__(self, settings: Settings) -> None:
+        super().__init__(
+            settings,
+            base_url=settings.grok_api_base,
+            api_key=settings.grok_api_key or settings.openai_api_key,
+        )
 
 
 class OllamaLLM(OpenAICompatibleLLM):

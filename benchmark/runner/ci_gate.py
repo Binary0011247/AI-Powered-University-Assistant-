@@ -82,6 +82,7 @@ def main(argv: list[str] | None = None) -> int:
         args.out / "llm_cache.jsonl",
         model=str(config["model"]),
         temperature=float(config["temperature"]),
+        seed=1,
     )
     rows: list[dict] = []
     for mode in modes:

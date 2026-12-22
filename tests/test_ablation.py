@@ -41,4 +41,6 @@ def test_ablation_runner_writes_tables_and_plots(tmp_path: Path) -> None:
     assert (out / "summary.md").exists()
     assert (out / "summary.tex").exists()
     assert (out / "leakage_by_mode_language.png").exists()
+    assert (out / "accuracy_vs_latency.png").exists()
+    assert (out / "ablation_bars.png").exists()
     assert (out / "ablation_summary.json").exists()

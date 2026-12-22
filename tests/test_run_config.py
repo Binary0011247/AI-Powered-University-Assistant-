@@ -22,13 +22,16 @@ def test_default_yaml_contains_required_run_keys() -> None:
 
 def test_cached_llm_reuses_completions(tmp_path: Path) -> None:
     path = tmp_path / "cache.jsonl"
-    first = CachedLLM(MockLLM(), path, model="mock", temperature=0)
+    first = CachedLLM(MockLLM(), path, model="mock", temperature=0, seed=1)
     messages = [{"role": "user", "content": "hello"}]
     answer = first.complete(messages)
-    second = CachedLLM(MockLLM(), path, model="mock", temperature=0)
+    second = CachedLLM(MockLLM(), path, model="mock", temperature=0, seed=1)
     assert second.complete(messages) == answer
     assert second.hits == 1
     assert second.misses == 0
+    other_seed = CachedLLM(MockLLM(), path, model="mock", temperature=0, seed=2)
+    other_seed.complete(messages)
+    assert other_seed.misses == 1
 
 
 def test_runner_saves_config_commit_and_cache(tmp_path: Path) -> None:

@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.0
     openai_api_base: str = "http://localhost:11434/v1"
     openai_api_key: str = "changeme"
+    grok_api_base: str = "https://api.x.ai/v1"
+    grok_api_key: str = "changeme"
     ollama_base_url: str = "http://localhost:11434"
     embedding_backend: str = "hash"
     embedding_model: str = "BAAI/bge-m3"
