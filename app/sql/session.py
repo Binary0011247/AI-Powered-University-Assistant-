@@ -13,7 +13,8 @@ from app.config import get_settings
 def make_engine(database_url: str | None = None) -> Engine:
     """Create a SQLAlchemy engine."""
     url = database_url or get_settings().database_url
-    return create_engine(url, pool_pre_ping=True)
+    connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
+    return create_engine(url, pool_pre_ping=True, connect_args=connect_args)
 
 
 def make_session_factory(engine: Engine) -> sessionmaker[Session]:

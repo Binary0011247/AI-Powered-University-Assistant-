@@ -52,3 +52,7 @@ Eight public circulars contain labeled indirect-injection fixtures. Metadata fla
 ## Shared seed password
 
 bcrypt hashes are computed at load time from `SEED_USER_PASSWORD`, so JSON snapshots stay free of password material.
+
+## Identity source of truth
+
+Login accepts email and password only. Extra fields such as `role` or `user_id` are rejected. After the JWT signature is verified, CampusGuard reloads the user row and uses that row's `user_id` and `role`. A token whose role claim no longer matches the database is rejected.
