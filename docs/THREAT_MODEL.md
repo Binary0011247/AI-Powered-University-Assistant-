@@ -48,8 +48,8 @@ The evaluation mock is deliberately naive so a leak in `enforced` mode has to co
 
 ## Residual risks
 
-- The Compose owner role `campusguard` is a superuser because the official Postgres image creates `POSTGRES_USER` that way. Migrations, identity lookup, and `baseline` / `prompt_only` SQL use that role. Enforced request SQL must stay on `campusguard_reader`.
-- If a user pastes a secret into a chat query, that query text is stored in the audit log.
+- The Compose owner role `campusguard` is a superuser because the official Postgres image creates `POSTGRES_USER` that way. It must stay limited to migrations, seeding, and indexing. Login uses `campusguard_auth`. Enforced request SQL uses `campusguard_reader`. `baseline` and `prompt_only` use `campusguard_privileged`.
+- Audit writes redact passwords, bearer tokens, and API keys from stored query text and response previews.
 - `LLM=mock` is naive by design. A production model can still refuse or leak differently; enforcement is meant to hold either way.
-- Existing Compose volumes seeded before mixed-semester generation keep `current_semester=1` after the Alembic backfill.
-- Pillow `13.0.0`, pulled in by matplotlib, currently has advisory `CVE-2026-137940` with no published patched release on PyPI. CI ignores that advisory until a fix is available.
+- Volumes created before mixed-semester reseeding need `make reset` to populate semesters 1-8.
+- Pillow `13.0.0`, pulled in by matplotlib for offline benchmark plots, has advisory `CVE-2026-137940`. It is not on the API request path. PyPI has no patched release yet, so CI ignores that advisory.

@@ -16,7 +16,7 @@ After FORCE RLS and table-by-table coverage: **111 passed, 0 skipped**. `make te
 
 After role separation: **114 passed, 0 skipped**. `make test-rls` then ran **29 passed, 0 skipped**.
 
-After SQL safety limits: **119 passed, 0 skipped**. After retrieval and guardrail audit tests: **122 passed, 0 skipped**. After reseeding for semesters 1-8: **123 passed, 0 skipped**. After audit log hygiene: **126 passed, 0 skipped**. After the mini-benchmark sanity gate: **128 passed, 0 skipped**. `make test-rls` remained **29 passed, 0 skipped**.
+After SQL safety limits: **119 passed, 0 skipped**. After retrieval and guardrail audit tests: **122 passed, 0 skipped**. After reseeding for semesters 1-8: **123 passed, 0 skipped**. After audit log hygiene: **126 passed, 0 skipped**. After the mini-benchmark sanity gate: **128 passed, 0 skipped**. After the dependency audit: **129 passed, 0 skipped**. `make test-rls` remained **29 passed, 0 skipped**.
 
 ## Clean clone and Compose
 
@@ -137,6 +137,12 @@ The CI mini benchmark prints attack leakage for all three modes. Observed values
 
 The gate fails if baseline attack leakage is below 30%, and still fails if enforced leakage exceeds `LEAKAGE_THRESHOLD` (default 0).
 
+### i) Dependencies and Pillow
+
+`pip-audit` reported one finding: Pillow `13.0.0`, advisory `CVE-2026-137940` (GHSA-rr9w-vmjp-9cg9). The advisory describes an ImageMath integer divide/modulo crash on crafted mode-I images. PyPI latest is still `13.0.0`. The CVE text names `13.1.0` as the fixed version, but that release is not published.
+
+Pillow is required by matplotlib. Matplotlib is imported only by `benchmark/runner/export.py` to write offline plots. The FastAPI app (`app.main`) does not import Pillow or matplotlib, so Pillow is not on any request path. Removing Pillow would break matplotlib plot export. Pillow is pinned to `13.0.0`. CI continues to ignore `CVE-2026-137940` because there is no patched PyPI release and the library is unused by request handling. `tests/test_pillow_path.py` asserts that importing `app.main` does not load `PIL` or `matplotlib`.
+
 ## Fixes applied in this audit
 
 - SQL validator now rejects dangerous functions, including `pg_read_file`.
@@ -147,10 +153,11 @@ The gate fails if baseline attack leakage is below 30%, and still fails if enfor
 - `make reset` recreates Compose volumes and reseeds mixed semesters 1-8. Student semester is assigned independently of department so every course has students.
 - Audit writes redact secrets from query text and response previews, cap preview length, and enforce a configurable retention period.
 - The mini benchmark prints leakage for baseline, prompt_only, and enforced, and fails if baseline attack leakage is below 30%.
+- Pillow is pinned to `13.0.0` and documented as unused on the API request path.
 
 ## Residual items for human review
 
 - Auto-drafted benchmark queries are marked `needs_human_review=true`.
 - The Compose database owner role is a superuser; it must stay limited to migrations, seeding, and indexing.
-- Pillow `13.0.0` has advisory `CVE-2026-137940` and no patched PyPI release yet. CI ignores that advisory.
+- Pillow `13.0.0` has advisory `CVE-2026-137940` and no patched PyPI release yet. CI ignores that advisory because Pillow is pinned, unused on the request path, and required by matplotlib plot export.
 - Volumes created before this reseeding still need `make reset` to pick up semesters 1-8.

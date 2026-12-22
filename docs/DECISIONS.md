@@ -117,4 +117,4 @@ The GitHub Actions mini benchmark uses a 30-query subset and `LLM=mock`. The rep
 
 ## pip-audit and Pillow
 
-`pip-audit` currently reports `CVE-2026-137940` against Pillow `13.0.0`, a matplotlib dependency. PyPI does not yet publish a patched Pillow release, so CI ignores that advisory until a fix is available.
+`pip-audit` currently reports `CVE-2026-137940` against Pillow `13.0.0`, a matplotlib dependency used only by offline benchmark plots. The FastAPI request path does not import Pillow or matplotlib. PyPI latest is still `13.0.0`; the advisory names `13.1.0` as the fix, but that release is not published. Pillow is pinned to `13.0.0`, and CI ignores that advisory until a patched release is available.
