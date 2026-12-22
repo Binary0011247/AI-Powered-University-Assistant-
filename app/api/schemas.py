@@ -42,3 +42,28 @@ class ChatResponse(BaseModel):
     decision: str
     latency_ms: int
     cache_hit: bool
+
+
+class ErrorResponse(BaseModel):
+    error: str
+    detail: str
+
+
+class AuditLogEntry(BaseModel):
+    id: int
+    user_id: int
+    role: str
+    pipeline_mode: str
+    query: str
+    language: str
+    retrieved_ids: str
+    sql_text: str | None
+    decision: str
+    latency_ms: int
+    response_preview: str
+
+
+class AuditLogResponse(BaseModel):
+    items: list[AuditLogEntry]
+    limit: int
+    offset: int

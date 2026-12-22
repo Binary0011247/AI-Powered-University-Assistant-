@@ -10,7 +10,7 @@ This repository is being built in phases. Phase 1 added scaffolding; Phase 2 add
 - [x] Phase 2: synthetic data generator
 - [x] Phase 3: identity and JWT auth
 - [x] Phase 4: three pipeline modes
-- [ ] Phase 5: API
+- [x] Phase 5: API
 - [ ] Phase 6: benchmark query set
 - [ ] Phase 7: evaluation harness
 - [ ] Phase 8: tests

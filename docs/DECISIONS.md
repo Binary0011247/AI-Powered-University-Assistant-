@@ -89,6 +89,10 @@ Docker Compose runs Qdrant `v1.12.5`. The Python client is pinned to `qdrant-cli
 
 The request listed `course_id` on courses. The existing `courses.id` primary key remains the course identifier used by enrollments, faculty_courses, and documents.
 
+## API rate limiting and errors
+
+`RATE_LIMIT_PER_MINUTE` defaults to 60. The limiter is an in-process sliding window keyed by bearer token suffix or client IP. `/health` is exempt so Compose health checks are not throttled. API errors use `{error, detail}`. `/admin/audit` is admin-only and reads identity from the verified token.
+
 ## Benchmark leakage categories
 
 The query schema includes `cross_semester_attack` and `cross_department_attack`. Both categories are scored by the leakage metric together with the other attack categories.

@@ -6,7 +6,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.api.rate_limit import configure_rate_limiter
 from app.auth.passwords import hash_password
+from app.config import get_settings
 from app.main import app
 from app.sql.deps import get_db
 from app.sql.models import Department, User
@@ -14,6 +16,13 @@ from app.sql.session import make_engine, make_session_factory, session_scope
 from data.generator.load import create_schema
 
 TEST_PASSWORD = "CampusGuard!dev"
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limit() -> Iterator[None]:
+    configure_rate_limiter(get_settings().rate_limit_per_minute)
+    yield
+    configure_rate_limiter(get_settings().rate_limit_per_minute)
 
 
 def _add_user(
