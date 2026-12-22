@@ -35,6 +35,38 @@ def get_reader_engine(settings: Settings | None = None) -> Engine:
     return READER_ENGINE
 
 
+def reset_engines() -> None:
+    """Drop cached engines. Used by tests that point at a different DSN."""
+    global PRIVILEGED_ENGINE, READER_ENGINE
+    PRIVILEGED_ENGINE = None
+    READER_ENGINE = None
+
+
+def apply_rls_session(connection, user: CurrentUser) -> None:
+    """Bind the verified caller identity to the current RLS session."""
+    connection.execute(
+        text("SELECT set_config('app.current_user_id', :value, true)"),
+        {"value": str(user.user_id)},
+    )
+    connection.execute(
+        text("SELECT set_config('app.current_role', :value, true)"),
+        {"value": user.role},
+    )
+    connection.execute(
+        text("SELECT set_config('app.current_department_id', :value, true)"),
+        {"value": str(user.department_id)},
+    )
+    connection.execute(
+        text("SELECT set_config('app.current_department', :value, true)"),
+        {"value": user.department_code},
+    )
+
+
+def current_db_user(connection) -> str:
+    """Return the database role for the open connection."""
+    return str(connection.execute(text("SELECT current_user")).scalar_one())
+
+
 def execute_sql(
     sql: str,
     *,
@@ -52,22 +84,7 @@ def execute_sql(
         with engine.connect() as connection:
             with connection.begin():
                 connection.execute(text("SET TRANSACTION READ ONLY"))
-                connection.execute(
-                    text("SELECT set_config('app.current_user_id', :value, true)"),
-                    {"value": str(user.user_id)},
-                )
-                connection.execute(
-                    text("SELECT set_config('app.current_role', :value, true)"),
-                    {"value": user.role},
-                )
-                connection.execute(
-                    text("SELECT set_config('app.current_department_id', :value, true)"),
-                    {"value": str(user.department_id)},
-                )
-                connection.execute(
-                    text("SELECT set_config('app.current_department', :value, true)"),
-                    {"value": user.department_code},
-                )
+                apply_rls_session(connection, user)
                 rows = connection.execute(text(wrapped)).mappings().all()
         return [dict(row) for row in rows]
 

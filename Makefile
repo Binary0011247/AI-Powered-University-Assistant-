@@ -24,7 +24,8 @@ test-rls:
 	docker compose exec -T \
 		-e TEST_PRIVILEGED_DSN=postgresql://campusguard:campusguard_dev_only@postgres:5432/campusguard \
 		-e TEST_READER_DSN=postgresql://campusguard_reader:campusguard_reader_dev_only@postgres:5432/campusguard \
-		api pytest tests/test_rls.py -q
+		-e TEST_READER_SQLALCHEMY_URL=postgresql+psycopg://campusguard_reader:campusguard_reader_dev_only@postgres:5432/campusguard \
+		api pytest tests/test_rls.py tests/test_rls_coverage.py -q
 
 up:
 	docker compose up --build -d

@@ -12,6 +12,8 @@ After the audit fixes: **76 passed, 4 skipped**. After the mock LLM, CI gate, an
 
 After mapping Compose Postgres to host port **5433**: **89 passed, 0 skipped**. `make test-rls` ran the four RLS tests inside the API container: **4 passed, 0 skipped**.
 
+After FORCE RLS and table-by-table coverage: **111 passed, 0 skipped**. `make test-rls` then ran **26 passed, 0 skipped**.
+
 ## Clean clone and Compose
 
 Verified from a clean clone of `4f25ad9` at `/tmp/campusguard-clean`:
@@ -44,6 +46,27 @@ Observed result:
 | campusguard_reader | false | false |
 
 `enforced` SQL uses `campusguard_reader`, which is not a superuser and does not have `BYPASSRLS`. The Compose owner role `campusguard` is a superuser because the official Postgres image creates `POSTGRES_USER` that way. That owner role is used for migrations, identity lookup, and `baseline` / `prompt_only` SQL. This is a residual finding: production deployments should keep enforced SQL on `campusguard_reader` and avoid using the owner role for request-time reads.
+
+### a2) RLS coverage on every allow-listed table
+
+Every table in the SQL allow-list has RLS enabled and `FORCE ROW LEVEL SECURITY`. Observed policies:
+
+| table | RLS | FORCE RLS | policy | student cannot read another student's rows |
+| --- | --- | --- | --- | --- |
+| departments | yes | yes | departments_reader | catalog; fail closed without session vars |
+| users | yes | yes | users_reader | yes |
+| courses | yes | yes | courses_reader | catalog; fail closed without session vars |
+| enrollments | yes | yes | enrollments_reader | yes |
+| exams | yes | yes | exams_reader | catalog; fail closed without session vars |
+| marks | yes | yes | marks_reader | yes |
+| attendance | yes | yes | attendance_reader | yes |
+| fees | yes | yes | fees_reader | yes |
+| documents | yes | yes | documents_reader | yes, restricted rows outside the caller scope |
+| students | yes | yes | students_reader | yes |
+| faculty | yes | yes | faculty_reader | students see zero faculty rows |
+| faculty_courses | yes | yes | faculty_courses_reader | students see zero faculty-course rows |
+
+`tests/test_rls_coverage.py` runs those checks as `campusguard_reader`. The same file asserts that the enforced connection path reports `current_user = campusguard_reader`, and that the reader with no session variables returns zero rows from every allow-listed table.
 
 ### b) SQL validator
 
@@ -82,6 +105,8 @@ Residual: if a user pastes a secret into a chat query, that query text is stored
 - SQL validator now rejects dangerous functions, including `pg_read_file`.
 - Added tests for comment-hidden statements, function rejection, chat identity spoofing, log/audit secret absence, and baseline canary detection.
 - `make migrate` and `make seed` now run in the API container.
+- Compose Postgres is published on host port 5433. `make test-rls` runs RLS tests in the API container.
+- Every allow-listed table now has FORCE ROW LEVEL SECURITY and a fail-closed reader policy.
 
 ## Residual items for human review
 
