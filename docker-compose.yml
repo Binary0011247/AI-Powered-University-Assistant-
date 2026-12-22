@@ -1,0 +1,87 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: campusguard-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-campusguard}
+      POSTGRES_USER: ${POSTGRES_USER:-campusguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-campusguard_dev_only}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-campusguard} -d ${POSTGRES_DB:-campusguard}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - campusguard
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.5
+    container_name: campusguard-qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - campusguard
+
+  redis:
+    image: redis:7-alpine
+    container_name: campusguard-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - campusguard
+
+  api:
+    build: .
+    container_name: campusguard-api
+    env_file:
+      - .env.example
+    environment:
+      POSTGRES_HOST: postgres
+      QDRANT_HOST: qdrant
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-campusguard}:${POSTGRES_PASSWORD:-campusguard_dev_only}@postgres:5432/${POSTGRES_DB:-campusguard}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - campusguard
+
+volumes:
+  postgres_data:
+  qdrant_data:
+  redis_data:
+
+networks:
+  campusguard:
+    driver: bridge

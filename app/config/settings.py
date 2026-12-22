@@ -1,0 +1,66 @@
+"""Application settings loaded from environment variables."""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Runtime configuration. Secrets come from the environment, never from git."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "CampusGuard"
+    app_env: str = "development"
+    log_level: str = "INFO"
+    random_seed: int = 42
+
+    api_host: str = "0.0.0.0"
+    api_port: int = 8000
+    rate_limit_per_minute: int = 60
+
+    pipeline_mode: Literal["baseline", "prompt_only", "enforced"] = "enforced"
+    filter_stage: Literal["pre", "post"] = "pre"
+    reranker: Literal["on", "off"] = "off"
+    guardrail: Literal["on", "off"] = "on"
+    cache_scoping: Literal["on", "off"] = "on"
+    llm_provider: str = "mock"
+    llm_model: str = "mock-deterministic"
+    openai_api_base: str = "http://localhost:11434/v1"
+    openai_api_key: str = "changeme"
+    ollama_base_url: str = "http://localhost:11434"
+
+    postgres_host: str = "localhost"
+    postgres_port: int = 5432
+    postgres_db: str = "campusguard"
+    postgres_user: str = "campusguard"
+    postgres_password: str = "campusguard_dev_only"
+    database_url: str = (
+        "postgresql+psycopg://campusguard:campusguard_dev_only@localhost:5432/campusguard"
+    )
+
+    qdrant_host: str = "localhost"
+    qdrant_port: int = 6333
+    qdrant_collection: str = "campusguard_docs"
+
+    redis_url: str = "redis://localhost:6379/0"
+
+    jwt_secret: str = Field(default="replace-with-a-long-random-dev-secret")
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 60
+
+    seed_user_password: str = "CampusGuard!dev"
+    seed_on_start: bool = False
+    student_count: int = 750
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return a cached Settings instance."""
+    return Settings()

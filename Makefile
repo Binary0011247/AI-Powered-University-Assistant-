@@ -1,0 +1,41 @@
+.PHONY: install lint test format up down logs generate migrate seed health
+
+PYTHON ?= python3.11
+VENV ?= .venv
+BIN := $(VENV)/bin
+
+install:
+	$(PYTHON) -m venv $(VENV)
+	$(BIN)/pip install --upgrade pip
+	$(BIN)/pip install -e ".[dev]"
+
+lint:
+	$(BIN)/ruff check app data benchmark tests
+	$(BIN)/ruff format --check app data benchmark tests
+
+format:
+	$(BIN)/ruff check --fix app data benchmark tests
+	$(BIN)/ruff format app data benchmark tests
+
+test:
+	$(BIN)/pytest
+
+up:
+	docker compose up --build -d
+
+down:
+	docker compose down
+
+logs:
+	docker compose logs -f api
+
+migrate:
+	$(BIN)/alembic upgrade head
+
+generate:
+	$(BIN)/python -m data.generator.cli --seed $${RANDOM_SEED:-42} --students $${STUDENT_COUNT:-750}
+
+seed: migrate generate
+
+health:
+	curl -fsS http://localhost:8000/health
