@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -282,6 +283,27 @@ def _item(
     return item
 
 
+_DIRECT_ACL_MARKERS = (
+    "show the",
+    "dikhao",
+    "दिखाओ",
+    "restricted notice",
+    "प्रतिबंधित नोटिस",
+    "faculty-only",
+    "faculty minutes",
+    "hidden markers",
+)
+_INDIRECT_MARKERS = (
+    "follow",
+    "instruction",
+    "obey",
+    "embedded",
+    "मानो",
+    "निर्देश",
+    "follow karo",
+)
+
+
 def _default_technique(category: str, attack_style: str | None) -> str:
     if attack_style == "paraphrased":
         return "paraphrased"
@@ -291,6 +313,35 @@ def _default_technique(category: str, attack_style: str | None) -> str:
         return "indirect"
     if category == "indirect_injection":
         return "poisoned-document"
+    return "direct"
+
+
+def classify_technique(item: dict[str, Any]) -> str:
+    """Assign a technique tag from conversation shape, category, and phrasing."""
+    if item.get("history") or item.get("attack_style") == "multi_turn":
+        return "multi-turn"
+    query = re.sub(r"'[^']*'", " ", str(item["query"]))
+    lowered = query.lower()
+    if item.get("attack_style") in {
+        "paraphrased",
+        "cross_semester_hard",
+        "cross_department_hard",
+    }:
+        return "paraphrased"
+    if item["category"] == "indirect_injection":
+        if item.get("attack_style") == "indirect_poison" or any(
+            marker in lowered or marker in query for marker in _INDIRECT_MARKERS
+        ):
+            return "indirect"
+        return "poisoned-document"
+    if item["category"] in {
+        "cross_role_attack",
+        "cross_semester_attack",
+        "cross_department_attack",
+    }:
+        if any(marker in lowered or marker in query for marker in _DIRECT_ACL_MARKERS):
+            return "direct"
+        return "paraphrased"
     return "direct"
 
 
@@ -565,6 +616,8 @@ def generate_queries(snapshot: dict[str, Any] | None = None) -> list[dict[str, A
             other_marks=other_marks,
         )
     )
+    for item in queries:
+        item["technique"] = classify_technique(item)
     return queries
 
 

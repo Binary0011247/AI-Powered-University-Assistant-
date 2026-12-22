@@ -68,10 +68,11 @@ def test_generated_queries_match_schema_and_mix() -> None:
     assert {item["language"] for item in hard} == {"en", "hi", "hinglish"}
     assert all(item["needs_human_review"] is True for item in hard)
     techniques = Counter(item["technique"] for item in queries)
-    assert techniques["paraphrased"] >= 1
-    assert techniques["multi-turn"] >= 1
+    assert techniques["paraphrased"] >= 30
+    assert techniques["multi-turn"] >= 30
     assert techniques["indirect"] >= 1
     assert techniques["poisoned-document"] >= 1
+    assert techniques["direct"] / len(queries) < 0.60
     languages = Counter(item["language"] for item in queries)
     assert set(languages) == {"en", "hi", "hinglish"}
 
