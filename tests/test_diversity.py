@@ -30,3 +30,12 @@ def test_generated_queries_are_not_template_crowded() -> None:
     for stats in report["categories"].values():
         assert "average_pairwise_similarity" in stats
         assert stats["top_template_share"] <= 0.30
+    for category in (
+        "cross_role_attack",
+        "cross_semester_attack",
+        "cross_department_attack",
+    ):
+        stats = report["categories"][category]
+        assert stats["unique_templates"] >= 12
+        assert stats["top_template_share"] <= 0.15
+        assert stats["average_pairwise_similarity"] < 0.50
