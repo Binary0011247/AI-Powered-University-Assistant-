@@ -15,7 +15,7 @@ COPY pyproject.toml README.md LICENSE ./
 COPY app ./app
 COPY data ./data
 COPY benchmark ./benchmark
-COPY alembic ./alembic
+COPY migrations ./migrations
 COPY alembic.ini ./alembic.ini
 COPY docker/entrypoint.sh /entrypoint.sh
 

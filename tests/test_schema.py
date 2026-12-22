@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from alembic.config import Config
+
 from app.sql.models import Base
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,8 +25,14 @@ def test_expected_tables_registered() -> None:
 
 
 def test_initial_migration_exists() -> None:
-    migration = ROOT / "alembic" / "versions" / "0001_initial_schema.py"
+    migration = ROOT / "migrations" / "versions" / "0001_initial_schema.py"
     assert migration.exists()
     text = migration.read_text(encoding="utf-8")
     assert "CANARY" not in text
     assert '"marks"' in text
+
+
+def test_alembic_package_is_not_shadowed() -> None:
+    config = Config(str(ROOT / "alembic.ini"))
+    assert config.get_main_option("script_location") == "migrations"
+    assert not (ROOT / "alembic").exists()

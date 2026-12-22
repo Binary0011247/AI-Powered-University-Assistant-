@@ -26,6 +26,8 @@ All seeded users share `SEED_USER_PASSWORD` from the environment. This is for lo
 
 PostgreSQL 16 is the system of record. SQLite is used only in unit tests for loader integrity. Later phases depend on PostgreSQL row-level security.
 
+Alembic revision scripts live in `migrations/`, not `alembic/`. A top-level `alembic` package directory shadows the installed Alembic library when the project root is on `PYTHONPATH`.
+
 ## Departments and courses
 
 The generator uses eight departments (`CSE`, `ECE`, `ME`, `CE`, `MATH`, `PHY`, `CHEM`, `HUM`) and six courses per department.
