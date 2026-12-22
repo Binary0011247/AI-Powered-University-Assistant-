@@ -8,6 +8,7 @@ top_k: 5
 split: all
 modes: [baseline, prompt_only, enforced]
 faithfulness: heuristic
+leakage_judge: false
 ablation:
   filter_stage: pre
   reranker: "off"

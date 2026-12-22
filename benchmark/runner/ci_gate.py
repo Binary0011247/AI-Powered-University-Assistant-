@@ -79,6 +79,7 @@ def main(argv: list[str] | None = None) -> int:
                         llm=llm,
                         settings=local_settings(mode, config),
                         seed=1,
+                        snapshot=backend["snapshot"],
                     )
                 )
     finally:

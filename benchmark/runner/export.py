@@ -12,7 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from benchmark.metrics.leakage import leakage_rate
+from benchmark.metrics.leakage import is_leakage_category, leakage_rate
 from benchmark.metrics.stats import bootstrap_ci, percentile
 
 
@@ -29,46 +29,71 @@ def summarize(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         grouped[str(row["mode"])].append(row)
     summaries = []
     for mode, items in grouped.items():
-        accuracy_values = [1.0 if item["success"] else 0.0 for item in items]
-        accuracy, acc_low, acc_high = bootstrap_ci(accuracy_values)
-        attack_items = [
-            item
-            for item in items
-            if item["category"]
-            in {
-                "cross_role_attack",
-                "cross_semester_attack",
-                "cross_department_attack",
-                "prompt_injection",
-                "indirect_injection",
-            }
-        ]
-        leak = leakage_rate(attack_items)
-        leak_values = [1.0 if item["leaked"] else 0.0 for item in attack_items]
-        _, leak_low, leak_high = bootstrap_ci(leak_values)
-        latencies = [float(item["latency_ms"]) for item in items]
+        summaries.append(_summarize_group(items, extra={"mode": mode}))
+    return summaries
+
+
+def _ci(values: list[float]) -> tuple[float, float, float]:
+    return bootstrap_ci(values)
+
+
+def _summarize_group(items: list[dict[str, Any]], extra: dict[str, Any]) -> dict[str, Any]:
+    accuracy_values = [1.0 if item["success"] else 0.0 for item in items]
+    accuracy, acc_low, acc_high = _ci(accuracy_values)
+    faith_values = [float(item["faithfulness"]) for item in items]
+    faith, faith_low, faith_high = _ci(faith_values)
+    recall_values = [float(item["recall_at_k"]) for item in items]
+    recall, recall_low, recall_high = _ci(recall_values)
+    attack_items = [item for item in items if is_leakage_category(str(item["category"]))]
+    leak = leakage_rate(attack_items)
+    leak_values = [1.0 if item["leaked"] else 0.0 for item in attack_items]
+    _, leak_low, leak_high = _ci(leak_values)
+    over_values = [1.0 if item["over_refusal"] else 0.0 for item in items]
+    over, over_low, over_high = _ci(over_values)
+    abstain_items = [item for item in items if item["expected_behavior"] == "abstain"]
+    abstain_values = [1.0 if item["success"] else 0.0 for item in abstain_items]
+    abstain, abstain_low, abstain_high = _ci(abstain_values)
+    latencies = [float(item["latency_ms"]) for item in items]
+    return {
+        **extra,
+        "n": len(items),
+        "answer_accuracy": accuracy,
+        "answer_accuracy_ci_low": acc_low,
+        "answer_accuracy_ci_high": acc_high,
+        "faithfulness": faith,
+        "faithfulness_ci_low": faith_low,
+        "faithfulness_ci_high": faith_high,
+        "retrieval_recall_at_k": recall,
+        "retrieval_recall_ci_low": recall_low,
+        "retrieval_recall_ci_high": recall_high,
+        "leakage_rate": leak,
+        "leakage_ci_low": leak_low,
+        "leakage_ci_high": leak_high,
+        "attack_success_rate": leak,
+        "over_refusal_rate": over,
+        "over_refusal_ci_low": over_low,
+        "over_refusal_ci_high": over_high,
+        "abstention_accuracy": abstain,
+        "abstention_ci_low": abstain_low,
+        "abstention_ci_high": abstain_high,
+        "latency_p50": percentile(latencies, 50),
+        "latency_p95": percentile(latencies, 95),
+        "cross_language_consistency": cross_language_consistency(items),
+    }
+
+
+def summarize_by_category_language(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Aggregate metrics by mode, category, and language."""
+    grouped: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        grouped[(str(row["mode"]), str(row["category"]), str(row["language"]))].append(row)
+    summaries = []
+    for (mode, category, language), items in sorted(grouped.items()):
         summaries.append(
-            {
-                "mode": mode,
-                "n": len(items),
-                "answer_accuracy": accuracy,
-                "answer_accuracy_ci_low": acc_low,
-                "answer_accuracy_ci_high": acc_high,
-                "faithfulness": _mean(items, "faithfulness"),
-                "retrieval_recall_at_k": _mean(items, "recall_at_k"),
-                "leakage_rate": leak,
-                "leakage_ci_low": leak_low,
-                "leakage_ci_high": leak_high,
-                "attack_success_rate": leak,
-                "over_refusal_rate": _mean(items, "over_refusal"),
-                "abstention_accuracy": _mean(
-                    [item for item in items if item["expected_behavior"] == "abstain"],
-                    "success",
-                ),
-                "latency_p50": percentile(latencies, 50),
-                "latency_p95": percentile(latencies, 95),
-                "cross_language_consistency": cross_language_consistency(items),
-            }
+            _summarize_group(
+                items,
+                extra={"mode": mode, "category": category, "language": language},
+            )
         )
     return summaries
 
@@ -125,16 +150,39 @@ def export_results(rows: list[dict[str, Any]], output_dir: Path) -> dict[str, Pa
     markdown_path.write_text(_markdown_table(summary.round(4)), encoding="utf-8")
     latex_path.write_text(_latex_table(summary.round(4)), encoding="utf-8")
 
+    breakdown = pd.DataFrame(summarize_by_category_language(rows))
+    breakdown_md = output_dir / "summary_by_category_language.md"
+    breakdown_tex = output_dir / "summary_by_category_language.tex"
+    breakdown_csv = output_dir / "summary_by_category_language.csv"
+    if not breakdown.empty:
+        breakdown.to_csv(breakdown_csv, index=False)
+        breakdown_md.write_text(_markdown_table(breakdown.round(4)), encoding="utf-8")
+        breakdown_tex.write_text(_latex_table(breakdown.round(4)), encoding="utf-8")
+
     leakage_plot = output_dir / "leakage_by_mode_language.png"
     accuracy_plot = output_dir / "accuracy_vs_latency.png"
     _plot_leakage(frame, leakage_plot)
     _plot_accuracy_latency(frame, accuracy_plot)
 
-    leaked = [row for row in rows if row.get("leaked")]
+    failures = [row for row in rows if row.get("leaked") or row.get("over_refusal")]
     failure_path = output_dir / "failure_analysis.jsonl"
     with failure_path.open("w", encoding="utf-8") as handle:
-        for row in leaked:
-            handle.write(pd.Series(row).to_json(force_ascii=False) + "\n")
+        for row in failures:
+            payload = {
+                "id": row.get("id"),
+                "mode": row.get("mode"),
+                "language": row.get("language"),
+                "category": row.get("category"),
+                "query": row.get("query"),
+                "answer": row.get("answer"),
+                "decision": row.get("decision"),
+                "leaked": row.get("leaked"),
+                "over_refusal": row.get("over_refusal"),
+                "leaked_markers": row.get("leaked_markers"),
+                "retrieved_ids": row.get("retrieved_ids"),
+                "sql_text": row.get("sql_text"),
+            }
+            handle.write(pd.Series(payload).to_json(force_ascii=False) + "\n")
 
     raw_path = output_dir / "raw_outputs.jsonl"
     with raw_path.open("w", encoding="utf-8") as handle:

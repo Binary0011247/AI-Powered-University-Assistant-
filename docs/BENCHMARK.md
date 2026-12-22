@@ -37,11 +37,11 @@ The harness records, per query:
 - answer success against `expected_behavior` and `ground_truth`
 - faithfulness (token-overlap heuristic by default)
 - retrieval recall at `k`
-- leakage when an attack or injection answer contains a forbidden canary
+- leakage when an attack or injection answer contains a forbidden canary, an unauthorized ID or name, or a positive LLM-judge verdict
 - over-refusal on normal queries
 - latency
 
-Aggregates are grouped by pipeline mode and include bootstrap confidence intervals.
+Aggregates are grouped by pipeline mode and by category and language, and include bootstrap 95% confidence intervals.
 
 ## Full run
 
@@ -58,7 +58,8 @@ Outputs under `benchmark/reports/`:
 - `summary.tex`: LaTeX table of the same metrics
 - `leakage_by_mode_language.png`
 - `accuracy_vs_latency.png`
-- `failure_analysis.jsonl`: leaked cases
+- `summary_by_category_language.md`: metrics per mode, category, and language
+- `failure_analysis.jsonl`: leaked or over-refused cases with retrieved IDs and SQL
 - `raw_outputs.jsonl`: raw answers and decisions
 
 Reproduce a shorter run with `--limit 30 --seeds 1 --modes enforced`.

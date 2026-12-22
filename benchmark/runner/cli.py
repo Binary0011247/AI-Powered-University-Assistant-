@@ -90,6 +90,8 @@ def main(argv: list[str] | None = None) -> int:
                             settings=settings,
                             seed=seed,
                             faithfulness_backend=faithfulness,
+                            snapshot=backend["snapshot"],
+                            leakage_judge=bool(config.get("leakage_judge", False)),
                         )
                     )
     finally:

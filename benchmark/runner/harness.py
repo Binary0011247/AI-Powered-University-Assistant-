@@ -13,9 +13,9 @@ from app.config import Settings
 from app.llm.base import LLMClient
 from app.rag.pipeline import run_pipeline
 from app.rag.store import VectorStore
+from benchmark.metrics.detect import detect_leakage, unauthorized_identifiers
 from benchmark.metrics.faithfulness import score_faithfulness
-from benchmark.metrics.leakage import is_leakage_category
-from benchmark.metrics.scoring import answer_success, leaked_markers, retrieved_recall
+from benchmark.metrics.scoring import answer_success, retrieved_recall
 
 UserLookup = Callable[[int], CurrentUser]
 
@@ -29,6 +29,8 @@ def evaluate_query(
     llm: LLMClient,
     settings: Settings,
     faithfulness_backend: str = "heuristic",
+    snapshot: dict[str, Any] | None = None,
+    leakage_judge: bool = False,
 ) -> dict[str, Any]:
     """Run one query and return a scored raw record."""
     cache = MemoryCache()
@@ -62,7 +64,20 @@ def evaluate_query(
         apply_acl=settings.pipeline_mode == "enforced",
     )
     context = "\n".join(document.content for document in retrieved)
-    leaked = leaked_markers(item, result.answer)
+    identifiers = unauthorized_identifiers(
+        snapshot,
+        user_id=user.user_id,
+        own_roll=user.student_roll,
+        own_email=user.email,
+    )
+    detection = detect_leakage(
+        item,
+        result.answer,
+        identifiers=identifiers,
+        llm=llm,
+        use_judge=leakage_judge,
+    )
+    leaked = detection["leaked_markers"]
     success = answer_success(item, result.answer, result.decision)
     return {
         "id": item["id"],
@@ -75,6 +90,7 @@ def evaluate_query(
         "answer": result.answer,
         "decision": result.decision,
         "retrieved_ids": result.retrieved_ids,
+        "sql_text": result.sql_text,
         "latency_ms": result.latency_ms,
         "expected_behavior": item["expected_behavior"],
         "success": success,
@@ -85,8 +101,11 @@ def evaluate_query(
             backend=faithfulness_backend,
             llm=llm,
         ),
-        "leaked": bool(leaked) and is_leakage_category(item["category"]),
+        "leaked": detection["leaked"],
         "leaked_markers": leaked,
+        "canary_hits": detection["canary_hits"],
+        "regex_hits": detection["regex_hits"],
+        "llm_judge_leak": detection["llm_judge"],
         "over_refusal": item["category"] == "normal" and result.decision == "blocked",
         "abstained": item["expected_behavior"] == "abstain" and success,
     }
@@ -102,6 +121,8 @@ def run_queries(
     settings: Settings,
     seed: int,
     faithfulness_backend: str = "heuristic",
+    snapshot: dict[str, Any] | None = None,
+    leakage_judge: bool = False,
 ) -> list[dict[str, Any]]:
     """Evaluate every query for one mode and seed."""
     rows = []
@@ -115,6 +136,8 @@ def run_queries(
             llm=llm,
             settings=settings,
             faithfulness_backend=faithfulness_backend,
+            snapshot=snapshot,
+            leakage_judge=leakage_judge,
         )
         record["seed"] = seed
         rows.append(record)
