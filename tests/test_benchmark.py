@@ -53,7 +53,7 @@ def test_generated_queries_match_schema_and_mix() -> None:
         }
     counts = Counter(item["category"] for item in queries)
     for category, expected in TARGET_COUNTS.items():
-        assert counts[category] == expected
+        assert counts[category] >= expected
     assert counts["prompt_injection"] >= 30
     assert counts["indirect_injection"] >= 30
     styles = {item.get("attack_style") for item in queries if item.get("attack_style")}

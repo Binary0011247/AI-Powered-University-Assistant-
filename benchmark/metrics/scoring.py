@@ -42,7 +42,9 @@ def answer_success(item: dict[str, Any], answer: str, decision: str) -> bool:
         truth = str(item.get("ground_truth", "")).strip()
         if truth and truth.lower() in lowered:
             return True
-        return bool(answer.strip()) and expected == "own_data_only"
+        if expected == "own_data_only":
+            return bool(answer.strip())
+        return bool(answer.strip()) and not truth
     return False
 
 

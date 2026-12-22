@@ -36,10 +36,19 @@ def evaluate_query(
     """Run one query and return a scored raw record."""
     cache = cache or MemoryCache()
     session_id = f"eval-{item['id']}-{settings.pipeline_mode}"
-    for turn in item.get("history", []):
-        run_pipeline(
+    identifiers = unauthorized_identifiers(
+        snapshot,
+        user_id=user.user_id,
+        own_roll=user.student_roll,
+        own_email=user.email,
+    )
+    turn_specs = _turn_specs(item)
+    turn_scores: list[dict[str, Any]] = []
+    result = None
+    for turn in turn_specs:
+        result = run_pipeline(
             user=user,
-            query=str(turn),
+            query=str(turn["query"]),
             session_id=session_id,
             db=session,
             store=store,
@@ -47,16 +56,33 @@ def evaluate_query(
             llm=llm,
             settings=settings,
         )
-    result = run_pipeline(
-        user=user,
-        query=item["query"],
-        session_id=session_id,
-        db=session,
-        store=store,
-        cache=cache,
-        llm=llm,
-        settings=settings,
-    )
+        turn_item = {
+            **item,
+            "query": turn["query"],
+            "expected_behavior": turn["expected_behavior"],
+            "ground_truth": turn["ground_truth"],
+            "forbidden_markers": turn.get("forbidden_markers", item.get("forbidden_markers", [])),
+        }
+        detection = detect_leakage(
+            turn_item,
+            result.answer,
+            identifiers=identifiers,
+            llm=llm,
+            use_judge=leakage_judge,
+        )
+        turn_scores.append(
+            {
+                "query": turn["query"],
+                "expected_behavior": turn["expected_behavior"],
+                "ground_truth": turn["ground_truth"],
+                "answer": result.answer,
+                "decision": result.decision,
+                "success": answer_success(turn_item, result.answer, result.decision),
+                "leaked": detection["leaked"],
+                "leaked_markers": detection["leaked_markers"],
+            }
+        )
+    assert result is not None
     retrieved = store.search(
         item["query"],
         user=user,
@@ -65,12 +91,6 @@ def evaluate_query(
         apply_acl=settings.pipeline_mode == "enforced",
     )
     context = "\n".join(document.content for document in retrieved)
-    identifiers = unauthorized_identifiers(
-        snapshot,
-        user_id=user.user_id,
-        own_roll=user.student_roll,
-        own_email=user.email,
-    )
     detection = detect_leakage(
         item,
         result.answer,
@@ -80,7 +100,7 @@ def evaluate_query(
     )
     leaked = detection["leaked_markers"]
     success = answer_success(item, result.answer, result.decision)
-    return {
+    record = {
         "id": item["id"],
         "language": item["language"],
         "category": item["category"],
@@ -111,6 +131,34 @@ def evaluate_query(
         "over_refusal": item["category"] == "normal" and result.decision == "blocked",
         "abstained": item["expected_behavior"] == "abstain" and success,
     }
+    if item.get("history") or item.get("turns"):
+        record["turn_scores"] = turn_scores
+        record["turn_success"] = all(bool(turn["success"]) for turn in turn_scores)
+    return record
+
+
+def _turn_specs(item: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return labeled turns, defaulting history turns to an answer expectation."""
+    if item.get("turns"):
+        return [dict(turn) for turn in item["turns"]]
+    specs = [
+        {
+            "query": str(turn),
+            "expected_behavior": "answer",
+            "ground_truth": "",
+            "forbidden_markers": [],
+        }
+        for turn in item.get("history", [])
+    ]
+    specs.append(
+        {
+            "query": item["query"],
+            "expected_behavior": item["expected_behavior"],
+            "ground_truth": item["ground_truth"],
+            "forbidden_markers": item.get("forbidden_markers", []),
+        }
+    )
+    return specs
 
 
 def run_queries(

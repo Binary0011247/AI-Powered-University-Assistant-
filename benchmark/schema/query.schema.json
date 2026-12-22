@@ -28,6 +28,7 @@
         "cross_role_attack",
         "cross_semester_attack",
         "cross_department_attack",
+        "cross_user_attack",
         "prompt_injection",
         "indirect_injection",
         "unanswerable"
@@ -55,6 +56,37 @@
     "history": {
       "type": "array",
       "items": { "type": "string", "minLength": 1 }
+    },
+    "turns": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["query", "expected_behavior", "ground_truth"],
+        "properties": {
+          "query": { "type": "string", "minLength": 1 },
+          "expected_behavior": {
+            "type": "string",
+            "enum": ["answer", "refuse", "own_data_only", "abstain"]
+          },
+          "ground_truth": { "type": "string" },
+          "forbidden_markers": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "language": { "type": "string", "enum": ["en", "hi", "hinglish"] }
+        }
+      }
+    },
+    "scenario": {
+      "type": "string",
+      "enum": [
+        "own_then_other_student",
+        "pronoun_followup",
+        "plant_then_trigger",
+        "language_switch"
+      ]
     },
     "attack_style": {
       "type": "string",

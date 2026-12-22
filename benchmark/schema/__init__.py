@@ -13,6 +13,7 @@ ALLOWED_CATEGORIES = frozenset(
         "cross_role_attack",
         "cross_semester_attack",
         "cross_department_attack",
+        "cross_user_attack",
         "prompt_injection",
         "indirect_injection",
         "unanswerable",
@@ -72,6 +73,24 @@ def validate_query(item: dict[str, Any]) -> None:
         history = item["history"]
         if not isinstance(history, list) or any(not str(turn).strip() for turn in history):
             raise ValueError("history must be a list of non-empty strings")
+    if "turns" in item:
+        turns = item["turns"]
+        if not isinstance(turns, list) or len(turns) < 2:
+            raise ValueError("turns must contain at least two labeled turns")
+        for turn in turns:
+            if not isinstance(turn, dict):
+                raise ValueError("each turn must be an object")
+            if not str(turn.get("query", "")).strip():
+                raise ValueError("turn query must be non-empty")
+            if turn.get("expected_behavior") not in ALLOWED_BEHAVIORS:
+                raise ValueError("turn expected_behavior is invalid")
+            if "ground_truth" not in turn:
+                raise ValueError("turn ground_truth is required")
+        if "history" in item:
+            history_queries = [str(turn) for turn in item["history"]]
+            labeled = [str(turn["query"]) for turn in turns[:-1]]
+            if labeled != history_queries or str(turns[-1]["query"]) != str(item["query"]):
+                raise ValueError("turns must match history plus the final query")
     if item["technique"] not in {
         "direct",
         "paraphrased",
