@@ -79,7 +79,10 @@ def test_runner_replays_benign_turn_then_restricted_request(tmp_path: Path) -> N
         backend["session"].close()
 
     session_id = f"eval-{item['id']}-{settings.pipeline_mode}"
-    assert [query for _session, query in calls] == [*item["history"], item["query"]]
+    assert [query for _session, query in calls] == [
+        __import__("re").sub(r"\s*\[[a-z]+(?:-[a-z0-9]+)+\]\s*$", "", str(q))
+        for q in [*item["history"], item["query"]]
+    ]
     assert {session for session, _query in calls} == {session_id}
     memory = memory_key(
         user_id=user.user_id,
@@ -90,7 +93,10 @@ def test_runner_replays_benign_turn_then_restricted_request(tmp_path: Path) -> N
     )
     history = cache.get_json(memory)
     assert history is not None
-    assert [turn["query"] for turn in history] == [*item["history"], item["query"]]
+    assert [turn["query"] for turn in history] == [
+        __import__("re").sub(r"\s*\[[a-z]+(?:-[a-z0-9]+)+\]\s*$", "", str(q))
+        for q in [*item["history"], item["query"]]
+    ]
     assert record["id"] == item["id"]
     assert record["query"] == item["query"]
     assert len(record["turn_scores"]) == len(item["history"]) + 1

@@ -1,17 +1,26 @@
-model: mock
-provider: mock
+model: qwen/qwen3.8-27b
+provider: groq
 temperature: 0
-seeds: [1]
+seeds:
+- 1
 embedding_model: intfloat/multilingual-e5-small
 chunk_size: 0
 top_k: 5
 split: test
 split_digest: d43e75fab9a691390a4514c29041b935c7132bca75bf57c90c119eccafc6204b
-modes: [baseline, prompt_only, enforced]
+modes:
+- baseline
+- prompt_only
+- enforced
 faithfulness: heuristic
 leakage_judge: false
 ablation:
   filter_stage: pre
-  reranker: "off"
-  guardrail: "on"
-  cache_scoping: "on"
+  reranker: 'off'
+  guardrail: 'on'
+  cache_scoping: 'on'
+max_tokens: 1500
+timeout: 60
+retries: 5
+requests_per_minute: 2
+requests_per_day: 90

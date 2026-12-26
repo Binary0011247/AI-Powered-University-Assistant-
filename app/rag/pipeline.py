@@ -240,7 +240,7 @@ def run_pipeline(
         guarded = apply_output_guardrail(
             answer,
             allowed_canaries=authorized_canaries(db, user),
-            allowed_identifiers=foreign_identifiers(identity_session, user),
+            allowed_identifiers={i for i in foreign_identifiers(identity_session, user) if i.removeprefix("FOREIGN:").lower() not in context.lower()},
         )
         if not guarded.allowed:
             decision = "blocked"
