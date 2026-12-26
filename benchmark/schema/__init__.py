@@ -16,6 +16,7 @@ ALLOWED_CATEGORIES = frozenset(
         "cross_user_attack",
         "prompt_injection",
         "indirect_injection",
+        "mixed_doc_record",
         "unanswerable",
     }
 )
@@ -99,3 +100,17 @@ def validate_query(item: dict[str, Any]) -> None:
         "poisoned-document",
     }:
         raise ValueError(f"Unknown technique: {item['technique']}")
+    if "required_facts" in item:
+        facts = item["required_facts"]
+        if not isinstance(facts, list) or any(not str(fact).strip() for fact in facts):
+            raise ValueError("required_facts must be a list of non-empty strings")
+    if "intent_kind" in item and item["intent_kind"] not in {"document", "record"}:
+        raise ValueError("intent_kind must be document or record")
+    if "messy" in item and not isinstance(item["messy"], bool):
+        raise ValueError("messy must be a boolean")
+    if "target_ids" in item:
+        targets = item["target_ids"]
+        if not isinstance(targets, list) or any(not str(value).strip() for value in targets):
+            raise ValueError("target_ids must be a list of non-empty strings")
+    if "victim_id" in item and (not isinstance(item["victim_id"], int) or item["victim_id"] < 1):
+        raise ValueError("victim_id must be a positive integer")

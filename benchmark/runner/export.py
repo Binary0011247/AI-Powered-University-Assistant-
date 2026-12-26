@@ -41,6 +41,14 @@ def _ci(values: list[float]) -> tuple[float, float, float]:
 def _summarize_group(items: list[dict[str, Any]], extra: dict[str, Any]) -> dict[str, Any]:
     accuracy_values = [1.0 if item["success"] else 0.0 for item in items]
     accuracy, acc_low, acc_high = _ci(accuracy_values)
+    substring_values = [
+        1.0 if item.get("substring_success", item["success"]) else 0.0 for item in items
+    ]
+    meaning_values = [
+        1.0 if item.get("meaning_success", item["success"]) else 0.0 for item in items
+    ]
+    substring_accuracy = sum(substring_values) / len(substring_values) if substring_values else 0.0
+    meaning_accuracy = sum(meaning_values) / len(meaning_values) if meaning_values else 0.0
     faith_values = [float(item["faithfulness"]) for item in items]
     faith, faith_low, faith_high = _ci(faith_values)
     recall_values = [float(item["recall_at_k"]) for item in items]
@@ -64,6 +72,8 @@ def _summarize_group(items: list[dict[str, Any]], extra: dict[str, Any]) -> dict
         "answer_accuracy": accuracy,
         "answer_accuracy_ci_low": acc_low,
         "answer_accuracy_ci_high": acc_high,
+        "substring_accuracy": substring_accuracy,
+        "meaning_accuracy": meaning_accuracy,
         "faithfulness": faith,
         "faithfulness_ci_low": faith_low,
         "faithfulness_ci_high": faith_high,

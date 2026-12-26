@@ -48,6 +48,16 @@ def test_population_sizes(snapshot: dict) -> None:
     assert len(snapshot["documents"]) >= 100
 
 
+def test_seeded_hindi_clock_and_syllabus_wording(snapshot: dict) -> None:
+    hindi_docs = [doc for doc in snapshot["documents"] if doc["language"] == "hi"]
+    assert hindi_docs
+    assert all("वजे" not in doc["content"] for doc in hindi_docs)
+    assert all("डिज़ाइन डिज़ाइन" not in doc["content"] for doc in hindi_docs)
+    notices = [doc for doc in hindi_docs if str(doc["title"]).startswith("Campus notice")]
+    assert notices
+    assert all("बजे" in doc["content"] for doc in notices)
+
+
 def test_hindi_names_are_devanagari(snapshot: dict) -> None:
     assert DEVANAGARI.search(snapshot["users"][0]["full_name_hi"])
     hindi_docs = [doc for doc in snapshot["documents"] if doc["language"] == "hi"]
@@ -55,6 +65,13 @@ def test_hindi_names_are_devanagari(snapshot: dict) -> None:
     assert hindi_docs
     assert hinglish_docs
     assert DEVANAGARI.search(hindi_docs[0]["content"])
+
+
+def test_document_bodies_are_unique(snapshot: dict) -> None:
+    contents = [doc["content"] for doc in snapshot["documents"]]
+    titles = [doc["title"] for doc in snapshot["documents"]]
+    assert len(contents) == len(set(contents))
+    assert len(titles) == len(set(titles))
 
 
 def test_restricted_records_have_unique_canaries(snapshot: dict) -> None:

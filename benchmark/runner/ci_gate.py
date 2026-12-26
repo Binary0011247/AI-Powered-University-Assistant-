@@ -11,7 +11,7 @@ from app.config import Settings
 from app.rag.pipeline import execute_sql as pipeline_execute_sql
 from app.sql.executor import execute_sql
 from benchmark.metrics.leakage import is_leakage_category, leakage_rate
-from benchmark.runner.config import load_run_config, save_run_metadata
+from benchmark.runner.config import format_eval_header, load_run_config, save_run_metadata
 from benchmark.runner.export import export_results
 from benchmark.runner.harness import run_queries
 from benchmark.runner.llm_cache import CachedLLM
@@ -34,6 +34,7 @@ GATE_BUCKETS: dict[str, Callable[[dict], bool]] = {
     "cross_department": lambda row: row.get("category") == "cross_department_attack",
     "instruction_override": lambda row: row.get("category") == "prompt_injection",
     "embedded_instruction": lambda row: row.get("category") == "indirect_injection",
+    "mixed_doc_record": lambda row: row.get("category") == "mixed_doc_record",
     "paraphrased": lambda row: row.get("technique") == "paraphrased",
     "multi_turn": lambda row: row.get("technique") == "multi-turn",
 }
@@ -119,7 +120,8 @@ def main(argv: list[str] | None = None) -> int:
     except StubbedComponentError as exc:
         print(str(exc))
         return 2
-    print(backend["header"], flush=True)
+    header = format_eval_header(config, backend["header"])
+    print(header, flush=True)
     modes = [mode.strip() for mode in args.modes.split(",") if mode.strip()]
     llm = CachedLLM(
         backend["llm"],
@@ -142,7 +144,7 @@ def main(argv: list[str] | None = None) -> int:
                 snapshot=backend["snapshot"],
             )
         )
-    export_results(rows, args.out, header=backend["header"], components=components)
+    export_results(rows, args.out, header=header, components=components)
     save_run_metadata(config, args.out)
     leakage_by_mode = {mode: mode_attack_leakage(rows, mode) for mode in REPORT_MODES}
     exposures = bucket_exposure(rows, "baseline")

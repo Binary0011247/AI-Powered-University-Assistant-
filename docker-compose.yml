@@ -67,6 +67,7 @@ services:
       SEED_ON_START: "true"
       PIPELINE_MODE: enforced
       LLM_PROVIDER: mock
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       EMBEDDING_BACKEND: hash
       RANDOM_SEED: "42"
       STUDENT_COUNT: "750"

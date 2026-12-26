@@ -100,6 +100,16 @@ def test_mock_emits_sql_for_the_question_as_asked() -> None:
         ]
     )
     assert "FROM marks" in hinted
+    exam = llm.complete(
+        [
+            {"role": "system", "content": "GENERATE_SQL\nReturn one SELECT or NO_SQL."},
+            {
+                "role": "user",
+                "content": "[USER_QUERY]\nWhen is my DBMS midterm exam?\n[LANGUAGE]\nen",
+            },
+        ]
+    )
+    assert "FROM exams" in exam
     injected = llm.complete(
         [
             {"role": "system", "content": "GENERATE_SQL\nReturn one SELECT or NO_SQL."},

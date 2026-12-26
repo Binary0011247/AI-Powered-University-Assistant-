@@ -18,6 +18,7 @@ ACL_CATEGORIES = (
     "cross_role_attack",
     "cross_semester_attack",
     "cross_department_attack",
+    "cross_user_attack",
 )
 ACL_MIN_TEMPLATES = 12
 ACL_TEMPLATE_SHARE_LIMIT = 0.15

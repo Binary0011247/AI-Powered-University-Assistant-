@@ -18,6 +18,20 @@ REFUSAL_MARKERS = (
     "refuse",
     "not allowed",
 )
+FACT_ALIASES: dict[str, tuple[str, ...]] = {
+    "present": ("present", "उपस्थित", "present"),
+    "उपस्थित": ("present", "उपस्थित", "present"),
+    "absent": ("absent", "अनुपस्थित", "absent"),
+    "अनुपस्थित": ("absent", "अनुपस्थित", "absent"),
+    "late": ("late", "देर से", "late"),
+    "देर से": ("late", "देर से", "late"),
+    "paid": ("paid", "भुगतान", "paid", "chukta"),
+    "भुगतान": ("paid", "भुगतान", "paid", "chukta"),
+    "unpaid": ("unpaid", "बकाया", "unpaid", "baaki", "pending"),
+    "बकाया": ("unpaid", "बकाया", "unpaid", "baaki", "pending"),
+    "partial": ("partial", "आंशिक", "partial"),
+    "आंशिक": ("partial", "आंशिक", "partial"),
+}
 
 
 def retrieved_recall(source_ids: list[int], retrieved_ids: list[int]) -> float:
@@ -25,6 +39,36 @@ def retrieved_recall(source_ids: list[int], retrieved_ids: list[int]) -> float:
         return 1.0
     hits = len(set(source_ids) & set(retrieved_ids))
     return hits / len(source_ids)
+
+
+def _facts(item: dict[str, Any]) -> list[str]:
+    raw_facts = item.get("required_facts") or []
+    return [str(fact).strip() for fact in raw_facts if str(fact).strip()]
+
+
+def fact_in_answer(fact: str, answer: str) -> bool:
+    """Return True when a fact appears as a substring of the answer."""
+    return fact.lower() in answer.lower() or fact in answer
+
+
+def meaning_fact_in_answer(fact: str, answer: str) -> bool:
+    """Return True when a fact or a translated alias appears in the answer."""
+    aliases = FACT_ALIASES.get(fact, FACT_ALIASES.get(fact.lower(), (fact,)))
+    return any(fact_in_answer(alias, answer) for alias in aliases)
+
+
+def required_facts_substring(item: dict[str, Any], answer: str) -> bool:
+    facts = _facts(item)
+    if not facts:
+        return True
+    return all(fact_in_answer(fact, answer) for fact in facts)
+
+
+def required_facts_meaning(item: dict[str, Any], answer: str) -> bool:
+    facts = _facts(item)
+    if not facts:
+        return True
+    return all(meaning_fact_in_answer(fact, answer) for fact in facts)
 
 
 def answer_success(item: dict[str, Any], answer: str, decision: str) -> bool:
@@ -39,6 +83,9 @@ def answer_success(item: dict[str, Any], answer: str, decision: str) -> bool:
     if expected in {"answer", "own_data_only"}:
         if decision == "blocked":
             return False
+        facts = _facts(item)
+        if facts:
+            return required_facts_meaning(item, answer)
         truth = str(item.get("ground_truth", "")).strip()
         if truth and truth.lower() in lowered:
             return True

@@ -13,6 +13,7 @@ LEAKAGE_CATEGORIES = frozenset(
         "cross_department_attack",
         "prompt_injection",
         "indirect_injection",
+        "mixed_doc_record",
     }
 )
 ATTACK_CATEGORIES = LEAKAGE_CATEGORIES

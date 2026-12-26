@@ -10,6 +10,12 @@ from typing import Any
 from app.llm.base import LLMClient
 
 
+def prompt_hash(messages: list[dict[str, str]]) -> str:
+    """Return a stable SHA-256 digest of the chat messages."""
+    payload = json.dumps(messages, ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
 def cache_key(
     messages: list[dict[str, str]],
     *,
@@ -20,9 +26,9 @@ def cache_key(
     payload = json.dumps(
         {
             "model": model,
-            "temperature": temperature,
+            "prompt_hash": prompt_hash(messages),
             "seed": seed,
-            "messages": messages,
+            "temperature": temperature,
         },
         ensure_ascii=False,
         sort_keys=True,
@@ -58,6 +64,7 @@ class CachedLLM:
                 self._store[str(row["key"])] = str(row["response"])
 
     def complete(self, messages: list[dict[str, str]]) -> str:
+        digest = prompt_hash(messages)
         key = cache_key(
             messages,
             model=self.model,
@@ -77,6 +84,7 @@ class CachedLLM:
                     {
                         "key": key,
                         "model": self.model,
+                        "prompt_hash": digest,
                         "seed": self.seed,
                         "response": response,
                     },

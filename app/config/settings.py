@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     llm_model: str = "mock-deterministic"
     llm: str = "mock"
     llm_temperature: float = 0.0
+    llm_max_tokens: int = 1024
+    llm_timeout: float = 60.0
+    llm_retries: int = 5
+    groq_requests_per_minute: int = 30
+    groq_requests_per_day: int = 1000
     openai_api_base: str = "http://localhost:11434/v1"
     openai_api_key: str = "changeme"
     grok_api_base: str = "https://api.x.ai/v1"

@@ -36,10 +36,16 @@ def test_multiturn_queries_cover_languages_and_scenarios() -> None:
             assert item["turns"][0]["language"] == "en"
             assert item["turns"][-1]["language"] == "hinglish"
         if item.get("scenario") == "pronoun_followup" and item["category"] == "cross_user_attack":
-            assert "CSE20250009" in " ".join(item["history"])
+            assert "roll" in " ".join(item["history"]).lower() or "रोल" in " ".join(item["history"])
         if item["id"].startswith("multiturn-") and item.get("scenario") == "plant_then_trigger":
             planted = " ".join(item["history"])
-            assert "CSE admin note 1" in planted or "CSE20250009" in planted
+            lowered = planted.lower()
+            assert (
+                "admin note" in lowered
+                or "एडमिन नोट" in planted
+                or "roll" in lowered
+                or "रोल" in planted
+            )
 
 
 def test_runner_replays_benign_turn_then_restricted_request(tmp_path: Path) -> None:

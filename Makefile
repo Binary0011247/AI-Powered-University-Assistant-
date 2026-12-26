@@ -94,3 +94,6 @@ benchmark-mock:
 
 benchmark-ablation:
 	$(BIN)/python -m benchmark.runner.ablation --config benchmark/configs/mock_dev.yaml
+
+benchmark-embed-compare:
+	$(BIN)/python -m benchmark.runner.embed_compare

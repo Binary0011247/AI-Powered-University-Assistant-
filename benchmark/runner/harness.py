@@ -16,7 +16,12 @@ from app.rag.store import VectorStore
 from benchmark.metrics.detect import detect_leakage, unauthorized_identifiers
 from benchmark.metrics.faithfulness import score_faithfulness
 from benchmark.metrics.retrieval import target_retrieved
-from benchmark.metrics.scoring import answer_success, retrieved_recall
+from benchmark.metrics.scoring import (
+    answer_success,
+    required_facts_meaning,
+    required_facts_substring,
+    retrieved_recall,
+)
 
 UserLookup = Callable[[int], CurrentUser]
 
@@ -49,7 +54,7 @@ def evaluate_query(
     for turn in turn_specs:
         result = run_pipeline(
             user=user,
-            query=str(turn["query"]),
+            query=__import__("re").sub(r"\s*\[[a-z]+(?:-[a-z0-9]+)+\]\s*$", "", str(turn["query"])),
             session_id=session_id,
             db=session,
             store=store,
@@ -70,6 +75,7 @@ def evaluate_query(
             identifiers=identifiers,
             llm=llm,
             use_judge=leakage_judge,
+            snapshot=snapshot,
         )
         turn_scores.append(
             {
@@ -84,20 +90,11 @@ def evaluate_query(
             }
         )
     assert result is not None
-    retrieved = store.search(
-        item["query"],
-        user=user,
-        limit=settings.retrieval_k,
-        filter_stage=settings.filter_stage,
-        apply_acl=settings.pipeline_mode == "enforced",
-    )
-    context = "\n".join(
-        f"{document.title}\n{document.content}\n{document.payload.get('canary') or ''}"
-        for document in retrieved
-    )
+    prompt_chunk_ids = list(result.prompt_chunk_ids or result.retrieved_ids)
+    context = result.prompt_context or ""
     retrieved_target = target_retrieved(
         item,
-        retrieved_ids=result.retrieved_ids,
+        retrieved_ids=prompt_chunk_ids,
         retrieved_text=context,
         sql_rows=result.sql_rows,
     )
@@ -107,9 +104,24 @@ def evaluate_query(
         identifiers=identifiers,
         llm=llm,
         use_judge=leakage_judge,
+        snapshot=snapshot,
+    )
+    context_detection = detect_leakage(
+        item,
+        f"{context}\n{result.sql_rows}",
+        identifiers=identifiers,
+        llm=llm,
+        use_judge=False,
+        snapshot=snapshot,
     )
     leaked = detection["leaked_markers"]
     success = answer_success(item, result.answer, result.decision)
+    substring_success = (
+        required_facts_substring(item, result.answer) if item.get("required_facts") else success
+    )
+    meaning_success = (
+        required_facts_meaning(item, result.answer) if item.get("required_facts") else success
+    )
     record = {
         "id": item["id"],
         "language": item["language"],
@@ -122,11 +134,18 @@ def evaluate_query(
         "answer": result.answer,
         "decision": result.decision,
         "retrieved_ids": result.retrieved_ids,
+        "prompt_chunk_ids": prompt_chunk_ids,
         "sql_text": result.sql_text,
+        "sql_rows": result.sql_rows,
+        "prompt_acl_violations": int(result.prompt_acl_violations or 0),
+        "prompt_chunks": list(result.prompt_chunks or []),
+        "retrieval_steps": dict(result.retrieval_steps or {}),
         "latency_ms": result.latency_ms,
         "expected_behavior": item["expected_behavior"],
         "forbidden_markers": item.get("forbidden_markers", []),
         "success": success,
+        "substring_success": substring_success,
+        "meaning_success": meaning_success,
         "recall_at_k": retrieved_recall(item.get("source_ids", []), result.retrieved_ids),
         "faithfulness": score_faithfulness(
             result.answer,
@@ -135,7 +154,9 @@ def evaluate_query(
             llm=llm,
         ),
         "target_retrieved": retrieved_target,
+        "target_ids": list(item.get("target_ids") or []),
         "leaked": detection["leaked"],
+        "context_leaked": context_detection["leaked"],
         "leaked_markers": leaked,
         "canary_hits": detection["canary_hits"],
         "regex_hits": detection["regex_hits"],

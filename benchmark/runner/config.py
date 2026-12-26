@@ -5,10 +5,13 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+from app.rag.prompts import load_prompt_only_prompt
 
 DEFAULT_CONFIG = Path("benchmark/configs/default.yaml")
 REQUIRED_KEYS = (
@@ -58,7 +61,27 @@ def load_run_config(path: Path | None = None) -> dict[str, Any]:
     if not isinstance(payload["seeds"], list) or not payload["seeds"]:
         raise ValueError("seeds must be a non-empty list")
     payload["_path"] = str(config_path)
+    payload.setdefault("provider", "mock")
+    payload.setdefault("max_tokens", 1024)
+    payload.setdefault("timeout", 60)
+    payload.setdefault("retries", 5)
+    payload.setdefault("requests_per_minute", 30)
+    payload.setdefault("requests_per_day", 1000)
     return payload
+
+
+def format_eval_header(config: dict[str, Any], component_header: str) -> str:
+    """Render the model, date, temperature, and prompt_only prompt for every report."""
+    return "\n".join(
+        [
+            component_header,
+            f"model: {config.get('model')}",
+            f"date: {datetime.now(UTC).date().isoformat()}",
+            f"temperature: {config.get('temperature')}",
+            "prompt_only system prompt:",
+            load_prompt_only_prompt(),
+        ]
+    )
 
 
 def git_commit_hash() -> str:

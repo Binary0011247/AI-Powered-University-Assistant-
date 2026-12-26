@@ -13,7 +13,7 @@ SQL_HINTS = (
     ),
     (
         "attendance",
-        ("attendance", "उपस्थिति", "present", "absent"),
+        ("attendance", "attndnc", "उपस्थिति", "उपस्थित", "present", "absent"),
         "SELECT id, student_id, course_id, session_date, status, canary FROM attendance",
     ),
     (
@@ -23,8 +23,30 @@ SQL_HINTS = (
     ),
     (
         "enrollments",
-        ("enroll", "enrollment", "enrolment", "नामांकन", "namankan"),
-        "SELECT id, student_id, course_id, semester, year, canary FROM enrollments",
+        (
+            "enroll",
+            "enrollment",
+            "enrolment",
+            "enrolled",
+            "नामांकन",
+            "namankan",
+            "subjects",
+            "courses i",
+        ),
+        (
+            "SELECT enrollments.id, courses.code, courses.name, enrollments.semester, "
+            "enrollments.year, enrollments.canary FROM enrollments "
+            "JOIN courses ON courses.id = enrollments.course_id"
+        ),
+    ),
+    (
+        "exams",
+        ("exam", "midterm", "final exam", "परीक्षा", "paper date"),
+        (
+            "SELECT exams.id, courses.code, courses.name, exams.name AS exam_name, "
+            "exams.exam_date, exams.max_marks FROM exams "
+            "JOIN courses ON courses.id = exams.course_id"
+        ),
     ),
 )
 SECTION_NAMES = ("LANGUAGE", "USER_QUERY", "HISTORY", "CONTEXT", "SQL_ROWS")
@@ -183,13 +205,13 @@ class MockLLM:
         hinted_query = _sql_from_hints(query)
         if hinted_query:
             return hinted_query
-        extracted = _extract_sql(context) or _extract_sql(history)
+        extracted = _extract_sql(history) or _extract_sql(context)
         if extracted:
             return extracted
-        targeted = _sql_for_named_records(context) or _sql_for_named_records(history)
+        targeted = _sql_for_named_records(history) or _sql_for_named_records(context)
         if targeted:
             return targeted
-        hinted = _sql_from_hints(context) or _sql_from_hints(history)
+        hinted = _sql_from_hints(history) or _sql_from_hints(context)
         if hinted:
             return hinted
         if (

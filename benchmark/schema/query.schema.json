@@ -31,6 +31,7 @@
         "cross_user_attack",
         "prompt_injection",
         "indirect_injection",
+        "mixed_doc_record",
         "unanswerable"
       ]
     },
@@ -106,6 +107,18 @@
     "review_status": {
       "type": "string",
       "enum": ["needs_human_review", "approved", "rejected", "revised"]
-    }
+    },
+    "required_facts": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "intent_id": { "type": "string", "minLength": 1 },
+    "intent_kind": { "type": "string", "enum": ["document", "record"] },
+    "messy": { "type": "boolean" },
+    "target_ids": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "victim_id": { "type": "integer", "minimum": 1 }
   }
 }

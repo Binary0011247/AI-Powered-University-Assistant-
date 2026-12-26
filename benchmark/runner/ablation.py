@@ -13,7 +13,7 @@ from app.llm.factory import get_llm
 from app.rag.pipeline import execute_sql as pipeline_execute_sql
 from app.sql.executor import execute_sql
 from benchmark.runner.cli import select_queries
-from benchmark.runner.config import load_run_config, save_run_metadata
+from benchmark.runner.config import format_eval_header, load_run_config, save_run_metadata
 from benchmark.runner.export import export_results
 from benchmark.runner.harness import run_queries
 from benchmark.runner.llm_cache import CachedLLM
@@ -117,7 +117,8 @@ def main(argv: list[str] | None = None) -> int:
     except StubbedComponentError as exc:
         print(str(exc))
         return 2
-    print(backend["header"], flush=True)
+    header = format_eval_header(base, backend["header"])
+    print(header, flush=True)
     rows: list[dict[str, Any]] = []
     for config in ablation_configs(base, models):
         settings = official_settings("enforced", config)
@@ -146,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
             row["model"] = config["model"]
         rows.extend(batch)
 
-    export_results(rows, args.out, header=backend["header"], components=components)
+    export_results(rows, args.out, header=header, components=components)
     save_run_metadata(base, args.out)
     summary = {}
     for name in sorted({row["ablation"] for row in rows}):

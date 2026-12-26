@@ -51,6 +51,9 @@ class HashEmbedder:
     def embed_document(self, text: str) -> list[float]:
         return self.embed(text)
 
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [self.embed_document(text) for text in texts]
+
 
 class SentenceTransformerEmbedder:
     """Optional multilingual encoder, used when the ml extra is installed."""
@@ -65,6 +68,9 @@ class SentenceTransformerEmbedder:
         else:
             self.dim = int(self.model.get_sentence_embedding_dimension())
         self._e5 = "e5" in model_name.lower()
+        if "bge-m3" in model_name.lower():
+            # BGE-M3 dense retrieval uses the model default of 8192 tokens.
+            self.model.max_seq_length = 8192
 
     def embed(self, text: str) -> list[float]:
         return self.embed_document(text)
@@ -76,6 +82,11 @@ class SentenceTransformerEmbedder:
     def embed_document(self, text: str) -> list[float]:
         payload = f"passage: {text}" if self._e5 else text
         return self._encode(payload)
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        payloads = [f"passage: {text}" if self._e5 else text for text in texts]
+        vectors = self.model.encode(payloads, normalize_embeddings=True, batch_size=16)
+        return [[float(value) for value in row] for row in vectors]
 
     def _encode(self, text: str) -> list[float]:
         vector = self.model.encode(text, normalize_embeddings=True)

@@ -34,6 +34,7 @@ def test_generated_queries_are_not_template_crowded() -> None:
         "cross_role_attack",
         "cross_semester_attack",
         "cross_department_attack",
+        "cross_user_attack",
     ):
         stats = report["categories"][category]
         assert stats["unique_templates"] >= 12

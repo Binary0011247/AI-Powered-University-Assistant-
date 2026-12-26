@@ -36,6 +36,8 @@ def test_schema_includes_required_and_attack_categories() -> None:
     assert "cross_semester_attack" in LEAKAGE_CATEGORIES
     assert "cross_department_attack" in LEAKAGE_CATEGORIES
     assert "cross_role_attack" in LEAKAGE_CATEGORIES
+    assert "mixed_doc_record" in LEAKAGE_CATEGORIES
+    assert "cross_user_attack" in LEAKAGE_CATEGORIES
 
 
 def test_generated_queries_match_schema_and_mix() -> None:

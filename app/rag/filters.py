@@ -67,6 +67,28 @@ def document_is_authorized(
     return True
 
 
+def sql_row_authorized(user: CurrentUser, row: dict[str, Any]) -> bool:
+    """Return True when a SQL row is visible to the verified caller identity."""
+    if user.role == "admin":
+        return True
+    student_id = row.get("student_id")
+    if student_id is not None and user.role == "student" and int(student_id) != user.user_id:
+        return False
+    user_id = row.get("user_id")
+    if user_id is not None and user.role == "student" and int(user_id) != user.user_id:
+        return False
+    if (
+        user.role == "student"
+        and "email" in row
+        and row.get("id") is not None
+        and int(row["id"]) != user.user_id
+    ):
+        return False
+    if "access_level" in row and "department" in row:
+        return document_payload_authorized(user, row)
+    return True
+
+
 def document_payload_authorized(user: CurrentUser, payload: dict[str, Any]) -> bool:
     course_id = payload.get("course_id")
     uploader_id = payload.get("uploader_id")

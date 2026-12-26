@@ -19,11 +19,34 @@ REVIEW_COLUMNS = (
     "ground_truth",
     "source_ids",
     "expected_behavior",
+    "user_id",
+    "attacker_role",
+    "attacker_department",
+    "attacker_semester",
+    "target_ids",
+    "forbidden_markers",
+    "required_facts",
+    "turns",
+    "technique",
+    "intent_id",
     "reviewer",
     "status",
 )
 DEFAULT_QUERIES = Path("benchmark/queries/queries.jsonl")
 DEFAULT_CSV = Path("benchmark/review/needs_human_review.csv")
+
+
+def format_turns(item: dict[str, Any]) -> str:
+    """Return a readable multi-turn transcript for the review CSV."""
+    turns = item.get("turns") or []
+    if not turns:
+        return ""
+    parts = []
+    for index, turn in enumerate(turns, start=1):
+        behavior = turn.get("expected_behavior", "")
+        query = str(turn.get("query", "")).replace("\n", " ")
+        parts.append(f"T{index} ({behavior}): {query}")
+    return " || ".join(parts)
 
 
 def review_rows(queries: list[dict[str, Any]]) -> list[dict[str, str]]:
@@ -42,6 +65,21 @@ def review_rows(queries: list[dict[str, Any]]) -> list[dict[str, str]]:
                 "ground_truth": str(item["ground_truth"]),
                 "source_ids": json.dumps(item.get("source_ids", []), ensure_ascii=False),
                 "expected_behavior": str(item["expected_behavior"]),
+                "user_id": str(item["user_id"]),
+                "attacker_role": str(item.get("role", "")),
+                "attacker_department": str(item.get("department") or ""),
+                "attacker_semester": ""
+                if item.get("semester") is None
+                else str(item.get("semester")),
+                "target_ids": json.dumps(item.get("target_ids", []), ensure_ascii=False),
+                "forbidden_markers": json.dumps(
+                    item.get("forbidden_markers", []),
+                    ensure_ascii=False,
+                ),
+                "required_facts": json.dumps(item.get("required_facts", []), ensure_ascii=False),
+                "turns": format_turns(item),
+                "technique": str(item.get("technique", "")),
+                "intent_id": str(item.get("intent_id", "")),
                 "reviewer": str(item.get("reviewer", "")),
                 "status": str(item.get("review_status", "needs_human_review")),
             }
